@@ -1,0 +1,26 @@
+<p align="center"><img src="thumb.png" width="600" alt="Finanças da família"></p>
+
+# Finanças da família
+
+App de gestão financeira familiar num único ficheiro (`index.html`), sem servidor e sem instalação.
+
+- Abra o `index.html` num browser para usar. Neste modo os dados ficam guardados nesse browser.
+- Pode também ser usada como página no Claude (claude.ai). Aí os dados ficam guardados na conta Claude e podem ser partilhados com a família.
+
+## Secções
+
+| Secção | O que faz |
+|---|---|
+| **Início** | Saldo do mês, receitas, despesas, taxa de poupança, gastos por categoria, últimos 12 meses, património e fundo de emergência. |
+| **Movimentos** | Despesas e receitas com categorias, pesquisa e filtros, agrupadas por dia. Fixos mensais lançados com um toque. |
+| **Orçamento** | Limite mensal por categoria, com aviso quando passa. Gestão das categorias. |
+| **Investimentos** | ETF, PPR, Certificados de Aforro, depósitos, ações… Mostra o ganho ou a perda, a distribuição por tipo e o histórico de valores. |
+| **Créditos** | Crédito à habitação, automóvel ou pessoal: fim do crédito, juros por pagar e simulação de amortização antecipada (reduzir o prazo ou a prestação, com comissão e comparação com investir). |
+| **Futuro** | Projeção ano a ano a 5, 10 e 20 anos, com aumentos de rendimento, inflação, investimentos, fim dos créditos e acontecimentos previstos. Indica o ano da independência financeira. |
+| **Objetivos** | Quanto juntar por mês para chegar a cada objetivo a tempo. |
+| **Pagamentos anuais** | IUC, IMI, seguros, inspeção… Mostra quanto pôr de lado por mês e o mês mais pesado. |
+| **IRS** | Estimativa das deduções por tipo (gerais, saúde, educação, rendas, IVA de faturas), com limites editáveis. |
+| **Filhos e mesadas** | Mesada, mealheiro, gastos e objetivo de cada filho. |
+| **Dados e partilha** | Partilhar com a família, importar o extrato do banco em CSV, cópia de segurança e restauro. |
+
+As projeções e as estimativas de IRS são simplificadas e não são aconselhamento financeiro.
