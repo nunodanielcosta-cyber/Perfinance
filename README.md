@@ -16,7 +16,7 @@ App de gestão financeira familiar num único ficheiro (`index.html`), sem servi
 | **Orçamento** | Limite mensal por categoria, com aviso quando passa. Gestão das categorias. |
 | **Investimentos** | ETF, PPR, Certificados de Aforro, depósitos, ações… Mostra o ganho ou a perda, a distribuição por tipo e o histórico de valores. |
 | **Créditos** | Crédito à habitação, automóvel ou pessoal: fim do crédito, juros por pagar e simulação de amortização antecipada (reduzir o prazo ou a prestação, com comissão e comparação com investir). |
-| **Futuro** | Projeção ano a ano a 5, 10 e 20 anos, com aumentos de rendimento, inflação, investimentos, fim dos créditos e acontecimentos previstos. Indica o ano da independência financeira. |
+| **Futuro** | Previsão mês a mês com base na tendência e sazonalidade dos seus meses (subsídios, férias, Natal). Projeção ano a ano a 5, 10 e 20 anos, com aumentos de rendimento, inflação, investimentos, fim dos créditos e acontecimentos previstos. Indica o ano da independência financeira. |
 | **Objetivos** | Quanto juntar por mês para chegar a cada objetivo a tempo. |
 | **Pagamentos anuais** | IUC, IMI, seguros, inspeção… Mostra quanto pôr de lado por mês e o mês mais pesado. |
 | **IRS** | Estimativa das deduções por tipo (gerais, saúde, educação, rendas, IVA de faturas), com limites editáveis. Com as faturas do e-fatura importadas, usa os setores e o IVA reais e lista as faturas pendentes. |

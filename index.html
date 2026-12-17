@@ -107,6 +107,7 @@ label.f{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--mut)}
 .key{display:flex;gap:16px;font-size:13px;color:var(--mut);margin-top:10px}
 .key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--acc)}
 .key span+span::before{background:var(--ink)}
+.key span.kd::before{background:none;border-top:2px dashed var(--mut);height:0;width:14px;border-radius:0;vertical-align:3px}
 .prog{height:8px;background:var(--fill);border-radius:4px;overflow:hidden}
 .prog i{display:block;height:100%;background:var(--acc);border-radius:4px}
 .prog i.over{background:var(--red)}.prog i.warn{background:var(--amb)}
@@ -263,7 +264,7 @@ const TIPOS=Object.keys(TI);
 const TAXA={'ETF / Fundos':6,'Ações':7,'PPR':4,'Certificados de Aforro / Tesouro':2.5,'Depósito a prazo':2,'Obrigações':3,'Imobiliário':4,'Cripto':0,'Outro':2};
 const DEF={cats:['Casa (renda / prestação)','Alimentação','Contas da casa (luz, água, net)','Transportes','Saúde','Educação','Crianças','Restaurantes e cafés','Lazer e férias','Vestuário','Seguros','Impostos e taxas','Animais','Ofertas','Outros',SAVE],
  catsR:['Salário','Subsídios (férias / Natal)','Abono e apoios','Rendas recebidas','Juros e dividendos','Reembolso IRS','Outros'],
- orc:{},membros:['Família'],liq:0,plan:{rend:null,desp:null,cres:2,inf:2.5,tc:1.5,swr:4,hor:10}};
+ orc:{},membros:['Família'],liq:0,plan:{rend:null,desp:null,cres:2,inf:2.5,tc:1.5,swr:4,hor:10,base:'tend'}};
 const KW=[[/continente|pingo doce|lidl|aldi|intermarch|mercadona|minipre|auchan|supermerc/i,'Alimentação'],[/galp|repsol|bp |prio|cepsa|via verde|metro|cp |carris|uber|bolt|portagem|combust/i,'Transportes'],[/edp|endesa|goldenergy|epal|agua|água|meo|nos |vodafone|digi|gas|gás/i,'Contas da casa (luz, água, net)'],[/farmac|clinic|hospital|cuf|luz saude|dentist|médic|medic/i,'Saúde'],[/renda|condominio|condomínio|prestacao|prestação|credito hab|crédito hab/i,'Casa (renda / prestação)'],[/restaur|cafe|café|mcdonald|burger|pizza|glovo|uber eats|bolt food|pastelaria/i,'Restaurantes e cafés'],[/netflix|spotify|disney|hbo|cinema|fnac|steam|hotel|booking|ryanair|tap /i,'Lazer e férias'],[/zara|primark|h&m|decathlon|bershka|pull/i,'Vestuário'],[/seguro|fidelidade|tranquilidade|allianz|ageas|generali/i,'Seguros'],[/escola|colegio|colégio|propina|livraria|creche/i,'Educação'],[/at |financas|finanças|imi|iuc|irs/i,'Impostos e taxas'],[/comiss|imposto do selo|imp\.? selo|manuten[cç][aã]o de conta/i,'Impostos e taxas']];
 
 /* ---------- armazenamento ---------- */
@@ -460,9 +461,61 @@ function invForm(i){i=i||{};return `<form id="dlgF"><div class="fg">
  ${i.id?`<button type="button" class="full danger" style="margin-top:10px" data-a="invdel" data-id="${i.id}">Apagar investimento</button>`:''}
  <p class="note">Quando muda o valor atual, a app guarda o histórico. O rendimento esperado é uma estimativa sua, usada só nas projeções.</p></form>`}
 
+/* ---------- tendência mês a mês ---------- */
+const mi=m=>{const[y,mo]=m.split('-').map(Number);return y*12+mo-1};
+const mOf=x=>`${Math.floor(x/12)}-${pad(x%12+1)}`;
+function trend(){
+  const h=months().filter(m=>m<CUR&&txOf(m).length).slice(-36).map(m=>{const s=sums(m);return {m,x:mi(m),r:s.r,d:s.d}}),n=h.length,x0=mi(CUR);
+  if(n<4)return {ok:false,n,h};
+  const seas=h[n-1].x-h[0].x+1>=12&&n>=10,mean=k=>h.reduce((s,o)=>s+o[k],0)/n;
+  const fac=k=>{const F=Array(12).fill(1),M=mean(k);if(!seas||!M)return F;const acc=Array.from({length:12},()=>[]);for(const o of h)acc[o.x%12].push(o[k]);for(let i=0;i<12;i++)if(acc[i].length)F[i]=Math.max(.2,Math.min(3,acc[i].reduce((a,b)=>a+b,0)/acc[i].length/M));const mf=F.reduce((a,b)=>a+b,0)/12;return F.map(v=>v/mf)};
+  const reg=(k,F)=>{const ys=h.map(o=>o[k]/F[o.x%12]),mx=h.reduce((s,o)=>s+o.x,0)/n,my=ys.reduce((s,v)=>s+v,0)/n;let sxy=0,sxx=0;h.forEach((o,i)=>{sxy+=(o.x-mx)*(ys[i]-my);sxx+=(o.x-mx)**2});const b=sxx?sxy/sxx:0;return {my,b,lv:Math.max(0,my+b*(x0-mx))}};
+  const F={r:fac('r'),d:fac('d')},R=reg('r',F.r),D=reg('d',F.d),cl=v=>Math.max(-.05,Math.min(.10,v));
+  const g={r:R.my?cl(R.b*12/R.my):0,d:D.my?cl(D.b*12/D.my):0},L={r:R.lv||R.my,d:D.lv||D.my};
+  const fx=(k,m)=>Math.max(0,L[k]*(1+g[k]*(mi(m)-x0)/12)*F[k][mi(m)%12]);
+  const l3=h.slice(-3),s3=l3.reduce((s,o)=>s+o.r-o.d,0)/l3.length,l12=h.slice(-12),s12=l12.reduce((s,o)=>s+o.r-o.d,0)/l12.length;
+  return {ok:true,n,h,seas,g,L,f:fx,s3,s12};
+}
+function fcast(m,T,p,a){const useT=p.base!=='avg'&&T.ok;return {r:p.rend!=null?p.rend:useT?T.f('r',m):a.r,d:p.desp!=null?p.desp:useT?T.f('d',m):a.d}}
+const gtxt=v=>(v>=0?'+':'−')+ns(Math.abs(Math.round(v*1000)/10))+'%/ano';
+function renderPlanMonth(){
+  const o=$('#planMonth');if(!o)return;const c=cfg(),p=c.plan,a=avg(3),T=trend(),useT=p.base!=='avg'&&T.ok;
+  const past=Array.from({length:12},(_,i)=>addM(CUR,i-12)).map(m=>{const s=sums(m),has=txOf(m).length>0;return {m,r:s.r,d:s.d,has,f:false}});
+  const fut=Array.from({length:12},(_,i)=>addM(CUR,i)).map(m=>({m,...fcast(m,T,p,a),has:true,f:true}));
+  lastMonth={past,fut};
+  if(!past.some(x=>x.has)&&p.rend==null&&p.desp==null){o.innerHTML='';return}
+  const tot=fut.reduce((s,x)=>s+x.r-x.d,0),dif=T.ok?T.s3-T.s12:0;
+  o.innerHTML=`<section class="card"><div class="ch"><h2>Mês a mês</h2></div>
+   <p style="margin:-4px 0 12px;font-size:17px">Nos próximos 12 meses deverá ${tot>=0?'poupar':'gastar mais'} <b class="${tot>=0?'pos':'neg'}">${f0(Math.abs(tot))}</b>${tot>=0?'':' do que recebe'}, antes dos reforços de investimento.</p>
+   <svg id="mc" class="chart" style="height:220px" role="img" aria-label="Receitas e despesas por mês: últimos 12 meses e previsão dos próximos 12"></svg>
+   <div class="key"><span>Receitas</span><span>Despesas</span><span style="--x:0" class="kd">Tracejado: previsão</span></div>
+   <div class="kv" style="margin-top:14px">
+    <div><small>Receitas</small><b>${useT?gtxt(T.g.r):f0(a.r)+'/mês'}</b><em>${useT?'tendência dos últimos '+T.n+' meses':'média de 3 meses'}</em></div>
+    <div><small>Despesas</small><b>${useT?gtxt(T.g.d):f0(a.d)+'/mês'}</b><em>${useT?'tendência dos últimos '+T.n+' meses':'média de 3 meses'}</em></div>
+    ${T.ok?`<div><small>Últimos 3 meses</small><b class="${dif>=0?'pos':'neg'}">${dif>=0?'+':'−'}${f0(Math.abs(dif))}/mês</b><em>de poupança face à média de ${Math.min(12,T.n)} meses</em></div>`:''}
+   </div>
+   <p class="note">${!T.ok?`Com pelo menos 4 meses completos registados (tem ${T.n}), a previsão passa a seguir a tendência de cada mês. `:useT?(T.seas?'Segue a tendência e repete a sazonalidade dos meses anteriores (subsídios, férias, Natal). ':'Segue a tendência dos seus meses. Com 12 meses registados passa a contar também a sazonalidade (subsídios, férias, Natal). '):''}${p.rend!=null||p.desp!=null?'Os valores escritos nos pressupostos substituem a tendência. ':''}O mês atual ainda não está completo, por isso entra como previsão.</p>
+   <details style="margin-top:6px"><summary>Ver a previsão dos próximos 12 meses</summary><div class="scroll"><table><thead><tr><th>Mês</th><th class="n">Receitas</th><th class="n">Despesas</th><th class="n">Saldo</th></tr></thead><tbody>${fut.map(x=>`<tr><td>${mshort(x.m)}</td><td class="n">${f0(x.r)}</td><td class="n">${f0(x.d)}</td><td class="n ${x.r-x.d<0?'neg':'pos'}">${x.r-x.d<0?'−':'+'}${f0(Math.abs(x.r-x.d))}</td></tr>`).join('')}</tbody></table></div></details></section>`;
+  drawMonth();
+}
+let lastMonth=null;
+function drawMonth(){
+  const svg=$('#mc');if(!svg||!lastMonth)return;const W=svg.clientWidth||600,H=220,all=[...lastMonth.past,...lastMonth.fut];
+  const mx=Math.max(1,...all.filter(x=>x.has).map(x=>Math.max(x.r,x.d)))*1.08,l=52,r=8,t=10,b=24,N=all.length;
+  const x=i=>l+(i+.5)*(W-l-r)/N,y=v=>t+(1-v/mx)*(H-t-b);
+  const path=(k,fut)=>{let d='',prev=false;all.forEach((o,i)=>{const ok=o.has&&(fut?i>=11:i<12);if(ok){d+=(prev?'L':'M')+x(i).toFixed(1)+','+y(o[k]).toFixed(1);prev=true}else prev=false});return d};
+  const tk=[0,.5,1].map(q=>mx*q/1.08),sx=x(11.5);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=tk.map(v=>`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--sep)"/><text x="${l-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${esc(EC.format(v))}</text>`).join('')
+   +`<rect x="${sx}" y="${t}" width="${W-r-sx}" height="${H-t-b}" fill="var(--fill)" opacity=".55"/><text x="${sx+6}" y="${t+14}" font-size="12" fill="var(--mut)">Previsão</text>`
+   +[['r','var(--acc)'],['d','var(--ink)']].map(([k,c])=>`<path d="${path(k,false)}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/><path d="${path(k,true)}" fill="none" stroke="${c}" stroke-width="2.5" stroke-dasharray="5 4" stroke-linejoin="round"/>`+all.map((o,i)=>o.has?`<circle cx="${x(i)}" cy="${y(o[k])}" r="${o.f?2.5:3}" fill="${o.f?'var(--card)':c}" stroke="${c}" stroke-width="1.5"/>`:'').join('')).join('')
+   +all.map((o,i)=>{const mo=+o.m.slice(5),step=W<520?3:1;return (i%step===0||mo===1)?`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mut)"${mo===1?' font-weight="700"':''}>${mo===1?o.m.slice(2,4):MS[mo-1].slice(0,1).toUpperCase()}</text>`:''}).join('');
+}
 function project(){
   const c=cfg(),p=c.plan,a=avg(3);
-  const rend=p.rend!=null?p.rend:Math.round(a.r),desp=p.desp!=null?p.desp:Math.round(a.d);
+  const T=trend(),useT=p.base!=='avg'&&T.ok;
+  const rend=p.rend!=null?p.rend:Math.round(useT?T.L.r:a.r),desp=p.desp!=null?p.desp:Math.round(useT?T.L.d:a.d);
+  let mI=1,mE=1;
   const g=(p.cres||0)/100,inf=(p.inf||0)/100,rc=(p.tc||0)/100,swr=(p.swr||4)/100,Y0=new Date().getFullYear();
   let cash=c.liq||0;const iv=items('i-').map(i=>({v:i.val||0,m:i.mens||0,r:(i.taxa||0)/100}));
   const dbs=items('d-').map(d=>({S:d.saldo||0,r:d.tan||0,P:d.prest||0,inc:d.inc!==false,n:amort(d.saldo,d.tan,d.prest).n})),d0=dbs.reduce((s,d)=>s+d.S,0);
@@ -470,24 +523,27 @@ function project(){
   for(let y=1;y<=20;y++){
     let fr=0,px=0,dbt=0;
     for(const d of dbs){const free=Math.max(0,Math.min(12,12*y-Math.max(d.n,12*(y-1))));if(d.inc)fr+=d.P*free;else px+=d.P*(12-free);dbt+=isFinite(d.n)?balAfter(d.S,d.r,d.P,Math.min(12*y,d.n)):d.S}
-    const Y=Y0+y,inc=rend*12*(1+g)**(y-1),exp=Math.max(0,desp*12*(1+inf)**(y-1)-fr);let ct=0,ivt=0;
+    const Y=Y0+y,inc=rend*12*mI,exp=Math.max(0,desp*12*mE-fr);let ct=0,ivt=0;
+    mI*=1+(useT&&p.rend==null&&y<=2?T.g.r:g);mE*=1+(useT&&p.desp==null&&y<=2?T.g.d:inf);
     for(const i of iv){i.v=i.v*(1+i.r)+i.m*12*(1+i.r/2);ct+=i.m*12;ivt+=i.v}
     const ev=evs.reduce((s,e)=>s+((Y>=e.ano&&Y<e.ano+(e.rep||1))?e.v:0),0);
     const net=inc-exp-ct+ev-px;cash=cash*(1+(cash>0?rc:0))+net;
     const tot=cash+ivt-dbt;if(fi===null&&ivt*swr>=exp&&exp>0)fi=Y;
     rows.push({Y,inc,exp,ct,ev,net,cash,ivt,dbt,tot,real:tot/(1+inf)**y});
   }
-  return {rows,rend,desp,p,a,fi,Y0,start:(c.liq||0)+iv0-d0};
+  return {rows,rend,desp,p,a,T,useT,fi,Y0,start:(c.liq||0)+iv0-d0};
 }
 function vPlan(){
-  const c=cfg(),p=c.plan,a=avg(3),it=invTot(),evs=items('e-').sort((x,y)=>x.ano-y.ano);
+  const c=cfg(),p=c.plan,a=avg(3),it=invTot(),evs=items('e-').sort((x,y)=>x.ano-y.ano),T=trend(),useT=p.base!=='avg'&&T.ok,bR=useT?T.L.r:a.r,bD=useT?T.L.d:a.d,bl=useT?'tendência':'média';
   const inp=(k,l,v,ph,h)=>`<label class="f">${l}<input id="p-${k}" data-p="${k}" inputmode="decimal" value="${ns(v)}" placeholder="${esc(ph)}">${h?`<span style="font-weight:400;font-size:12px">${h}</span>`:''}</label>`;
-  return `<div id="planHero"></div>
+  return `<div id="planHero"></div><div id="planMonth"></div>
   <section class="card"><div class="ch"><h2>Evolução do património</h2><div class="seg" role="group" aria-label="Horizonte">${[5,10,20].map(h=>`<button data-a="hor" data-h="${h}" aria-pressed="${p.hor===h}">${h} anos</button>`).join('')}</div></div><div id="planOut"></div></section>
   <div class="grid">
-  <section class="card"><h2 style="margin-bottom:14px">Pressupostos</h2><div class="fg">
-   ${inp('rend','Rendimento líquido / mês (€)',p.rend,a.n?Math.round(a.r):'ex.: 3200',a.n?`vazio = média: ${f0(a.r)}`:'')}
-   ${inp('desp','Despesa / mês (€)',p.desp,a.n?Math.round(a.d):'ex.: 2400',a.n?`vazio = média: ${f0(a.d)}`:'')}
+  <section class="card"><h2 style="margin-bottom:12px">Pressupostos</h2>
+   <div class="seg" role="group" aria-label="Base da previsão" style="margin-bottom:6px"><button data-a="pbase" data-b="tend" aria-pressed="${p.base!=='avg'}">Tendência mês a mês</button><button data-a="pbase" data-b="avg" aria-pressed="${p.base==='avg'}">Média de 3 meses</button></div>
+   <p class="note" style="margin:0 0 14px">${p.base!=='avg'?(T.ok?`A tendência usa ${T.n} meses completos nos dois primeiros anos; depois seguem o aumento do rendimento e a inflação abaixo.`:`Faltam meses completos para a tendência (tem ${T.n}, precisa de 4): por agora usa a média.`):'Usa a média dos últimos 3 meses e os aumentos abaixo.'}</p><div class="fg">
+   ${inp('rend','Rendimento líquido / mês (€)',p.rend,a.n?Math.round(bR):'ex.: 3200',a.n?`vazio = ${bl}: ${f0(bR)}`:'')}
+   ${inp('desp','Despesa / mês (€)',p.desp,a.n?Math.round(bD):'ex.: 2400',a.n?`vazio = ${bl}: ${f0(bD)}`:'')}
    <label class="f">Liquidez atual (€)<input id="p-liq" data-cfg="liq" inputmode="decimal" value="${c.liq?ns(c.liq):''}" placeholder="0"></label>
    ${inp('cres','Aumento do rendimento (%/ano)',p.cres,'2')}
    ${inp('inf','Inflação (%/ano)',p.inf,'2,5')}
@@ -498,10 +554,10 @@ function vPlan(){
    ${evs.length?`<div class="list">${evs.map(e=>`<div class="it">${icb({k:e.v<0?'cal':'gift',c:e.v<0?COL[3]:COL[0]})}<span><span class="t" style="display:block">${esc(e.nome)}</span><span class="s" style="display:block">${e.ano}${(e.rep||1)>1?'–'+(e.ano+e.rep-1)+' · por ano':''}</span></span><span class="v ${e.v>0?'pos':''}">${e.v<0?'−':'+'}${f0(Math.abs(e.v))}<button class="lnk danger" style="display:block;margin-left:auto;font-size:13px;min-height:28px;padding:0" data-a="evdel" data-id="${e.id}">Apagar</button></span></div>`).join('')}</div>`:emptyBox('cal','Sem acontecimentos','Carro novo, obras, universidade dos filhos, herança, fim do crédito à habitação…','<button class="pri" data-a="evnew">Adicionar</button>')}
   </section></div>
   <section class="card"><h2 style="margin-bottom:12px">Ano a ano</h2><div class="scroll" id="planTable"></div>
-   <p class="note">Projeção simples: o rendimento sobe ${ns(p.cres)}%/ano, as despesas sobem com a inflação (${ns(p.inf)}%), os reforços mantêm-se e cada investimento rende o esperado. Quando um crédito acaba, a prestação deixa de contar. O excedente fica em liquidez. Não é aconselhamento financeiro.</p></section>`;
+   <p class="note">${useT?'Nos dois primeiros anos, as receitas e as despesas seguem a tendência dos seus meses; depois, ':'Projeção simples: '}o rendimento sobe ${ns(p.cres)}%/ano, as despesas sobem com a inflação (${ns(p.inf)}%), os reforços mantêm-se e cada investimento rende o esperado. Quando um crédito acaba, a prestação deixa de contar. O excedente fica em liquidez. Não é aconselhamento financeiro.</p></section>`;
 }
 function renderPlanOut(){
-  const o=$('#planOut');if(!o)return;
+  const o=$('#planOut');if(!o)return;renderPlanMonth();
   const P=project(),h=P.p.hor||10,rows=P.rows.slice(0,h),L=rows[h-1];lastProj={P,h};
   if(!P.rend&&!P.desp&&!P.start){$('#planHero').innerHTML='';o.innerHTML=emptyBox('chart','Falta o ponto de partida','Indique o rendimento e a despesa mensal nos pressupostos, ou registe alguns meses de movimentos.');$('#planTable').innerHTML='';return}
   const at=n=>P.rows[n-1],neg=rows.find(r=>r.cash<0);
@@ -528,7 +584,7 @@ function drawPlan(){
    +`<circle cx="${x(pts.length-1)}" cy="${y(pts[pts.length-1].tot)}" r="5" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/>`
    +xs.map(i=>`<text x="${x(i)}" y="${H-6}" text-anchor="${i===0?'start':i===pts.length-1?'end':'middle'}" font-size="12" fill="var(--mut)">${pts[i].Y}</text>`).join('');
 }
-const roPlan=new ResizeObserver(()=>drawPlan());
+const roPlan=new ResizeObserver(()=>{drawPlan();drawMonth()});
 
 function vObj(){
   const os=items('o-').sort((a,b)=>String(a.data||'9').localeCompare(String(b.data||'9'))),now=new Date();
@@ -803,7 +859,7 @@ function render(force){
   if(mode==='load'){v.innerHTML=`<section class="card">${emptyBox('db','A abrir os seus dados…',slow?'A ligação à sua conta está a demorar. Pode esperar ou continuar com os dados deste browser.':'Ficam guardados de forma privada na sua conta.',slow?'<button data-a="local">Continuar neste browser</button>':'')}</section>`;return}
   const r=route();
   v.innerHTML=({movimentos:vMov,orcamento:vOrc,investimentos:vInv,creditos:vCred,planeamento:vPlan,objetivos:vObj,anuais:vAnuais,irs:vIrs,filhos:vFilhos,dados:vDados,mais:vMais}[r]||vResumo)();
-  if(r==='planeamento'){renderPlanOut();const s=$('#pc');roPlan.disconnect();if(s)roPlan.observe(s)}else roPlan.disconnect();
+  if(r==='planeamento'){renderPlanOut();roPlan.disconnect();for(const el of [$('#pc'),$('#mc')])if(el)roPlan.observe(el)}else roPlan.disconnect();
   if(r==='creditos')renderSim();
   $('#foot').textContent=(mode==='conta'?(space==='fam'?'Dados partilhados com a família.':'Dados privados na sua conta.'):'Dados guardados neste browser.')+' As projeções são estimativas, não aconselhamento financeiro.';
   if(fid){const e=document.getElementById(fid);if(e&&e!==document.activeElement&&!$('#dlg').contains(e))e.focus({preventScroll:true})}
@@ -833,6 +889,7 @@ const A={
   invnew:()=>openDlg('Novo investimento',invForm(),fm=>saveInv(fm)),
   inved:e=>{const i={...docs[e.dataset.id],id:e.dataset.id};openDlg(esc(i.nome),invForm(i),fm=>saveInv(fm,i))},
   invdel:e=>{const id=e.dataset.id,i=docs[id];closeDlg();del(id);toast('Investimento apagado.',()=>put(id,i))},
+  pbase:e=>{const c=docs.cfg||{};setCfg({plan:{...(c.plan||{}),base:e.dataset.b}})},
   hor:e=>{const c=docs.cfg||{};setCfg({plan:{...(c.plan||{}),hor:+e.dataset.h}})},
   evnew:()=>{const Y=new Date().getFullYear();openDlg('Novo acontecimento',`<form id="dlgF"><div class="seg" role="radiogroup" aria-label="Tipo"><label><input type="radio" name="s" value="-1" checked>Saída</label><label><input type="radio" name="s" value="1">Entrada</label></div>
     <div class="amtwrap"><input class="amtin" id="ev-v" name="v" inputmode="decimal" required placeholder="0" aria-label="Valor em euros"><span>€</span></div>
