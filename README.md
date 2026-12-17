@@ -19,8 +19,8 @@ App de gestão financeira familiar num único ficheiro (`index.html`), sem servi
 | **Futuro** | Projeção ano a ano a 5, 10 e 20 anos, com aumentos de rendimento, inflação, investimentos, fim dos créditos e acontecimentos previstos. Indica o ano da independência financeira. |
 | **Objetivos** | Quanto juntar por mês para chegar a cada objetivo a tempo. |
 | **Pagamentos anuais** | IUC, IMI, seguros, inspeção… Mostra quanto pôr de lado por mês e o mês mais pesado. |
-| **IRS** | Estimativa das deduções por tipo (gerais, saúde, educação, rendas, IVA de faturas), com limites editáveis. |
+| **IRS** | Estimativa das deduções por tipo (gerais, saúde, educação, rendas, IVA de faturas), com limites editáveis. Com as faturas do e-fatura importadas, usa os setores e o IVA reais e lista as faturas pendentes. |
 | **Filhos e mesadas** | Mesada, mealheiro, gastos e objetivo de cada filho. |
-| **Dados e partilha** | Partilhar com a família, importar o extrato do banco em CSV, cópia de segurança e restauro. |
+| **Dados e partilha** | Partilhar com a família, importar o extrato do banco (CSV ou Excel, por exemplo o do Santander) e a lista de faturas do e-fatura, cópia de segurança e restauro. |
 
 As projeções e as estimativas de IRS são simplificadas e não são aconselhamento financeiro.
