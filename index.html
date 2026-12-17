@@ -6,6 +6,13 @@
 <title>Finanças da família</title>
 <meta name="claude:search" content="A household finance app in Portuguese styled like a polished iPhone app: expenses and income by category, budgets, investments, loans with early-repayment simulation, annual bills, IRS deductions, children's allowances and 5 to 20 year projections. Imports bank statements (CSV or Excel) and e-fatura invoice lists. Rounded cards, a green gradient balance card, bottom tab bar and slide-up sheets. A family money manager and budget planner.">
 <link rel="artifact-thumbnail" href="thumb.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#0c9b74">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Finanças">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230c9b74'/%3E%3Cpath d='M14 31L32 16l18 15' stroke='%23fff' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='21' y='36' width='6' height='12' rx='2' fill='%23fff'/%3E%3Crect x='29' y='31' width='6' height='17' rx='2' fill='%23fff'/%3E%3Crect x='37' y='26' width='6' height='22' rx='2' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -268,7 +275,7 @@ const DEF={cats:['Casa (renda / prestação)','Alimentação','Contas da casa (l
 const KW=[[/continente|pingo doce|lidl|aldi|intermarch|mercadona|minipre|auchan|supermerc/i,'Alimentação'],[/galp|repsol|bp |prio|cepsa|via verde|metro|cp |carris|uber|bolt|portagem|combust/i,'Transportes'],[/edp|endesa|goldenergy|epal|agua|água|meo|nos |vodafone|digi|gas|gás/i,'Contas da casa (luz, água, net)'],[/farmac|clinic|hospital|cuf|luz saude|dentist|médic|medic/i,'Saúde'],[/renda|condominio|condomínio|prestacao|prestação|credito hab|crédito hab/i,'Casa (renda / prestação)'],[/restaur|cafe|café|mcdonald|burger|pizza|glovo|uber eats|bolt food|pastelaria/i,'Restaurantes e cafés'],[/netflix|spotify|disney|hbo|cinema|fnac|steam|hotel|booking|ryanair|tap /i,'Lazer e férias'],[/zara|primark|h&m|decathlon|bershka|pull/i,'Vestuário'],[/seguro|fidelidade|tranquilidade|allianz|ageas|generali/i,'Seguros'],[/escola|colegio|colégio|propina|livraria|creche/i,'Educação'],[/at |financas|finanças|imi|iuc|irs/i,'Impostos e taxas'],[/comiss|imposto do selo|imp\.? selo|manuten[cç][aã]o de conta/i,'Impostos e taxas']];
 
 /* ---------- armazenamento ---------- */
-let docs={},mode='load',db=null,base=null,dl=null,slow=false,privDocs={},famDocs={},space='priv',isOwn=false;
+const WEB=!(window.claude&&window.claude.use);let docs={},mode='load',db=null,base=null,dl=null,slow=false,privDocs={},famDocs={},space='priv',isOwn=false;
 const chains={};const LS='financas-familia-v1';
 const lsGet=()=>{try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return {}}};
 const lsSet=()=>{try{localStorage.setItem(LS,JSON.stringify(docs))}catch(e){toast('Não foi possível guardar neste browser.')}};
@@ -738,8 +745,8 @@ function vMais(){
 const vPessoas=c=>`<section class="card"><h2 style="margin-bottom:6px">Pessoas da família</h2><p class="small muted" style="margin:0 0 8px">Para saber quem gastou ou recebeu cada valor.</p><div class="chips">${c.membros.map(m=>`<span class="chip">${esc(m)}${c.membros.length>1?`<button data-a="mbdel" data-c="${esc(m)}" aria-label="Remover ${esc(m)}">×</button>`:''}</span>`).join('')}</div><div class="row" style="flex-wrap:nowrap"><input id="nmb" placeholder="Nome"><button data-a="mbadd">Adicionar</button></div></section>`;
 function vDados(){
   const c=cfg(),n=Object.keys(docs).length,ntx=months().reduce((s,m)=>s+txOf(m).length,0),loc=mode==='conta'?Object.keys(lsGet()).length:0;
-  return `<section class="hero"><span class="lbl">${mode!=='conta'?'Guardado só neste browser':space==='fam'?'Partilhado com a família':'Guardado na sua conta, só para si'}</span><div class="amt" style="font-size:34px">${ntx} movimentos</div>
-   <p style="margin:0;position:relative;z-index:1">${mode==='conta'?(space==='fam'?'Quem tiver acesso de Contribuidor a esta página vê e altera os mesmos dados, em qualquer dispositivo.':'Área privada da sua conta Claude: mais ninguém os vê, mesmo que partilhe a página. Abre em qualquer dispositivo com a mesma conta.'):'Não foi possível ligar à sua conta. Exporte uma cópia com regularidade.'}</p>
+  return `<section class="hero"><span class="lbl">${mode!=='conta'?(WEB?'Guardado neste dispositivo':'Guardado só neste browser'):space==='fam'?'Partilhado com a família':'Guardado na sua conta, só para si'}</span><div class="amt" style="font-size:34px">${ntx} movimentos</div>
+   <p style="margin:0;position:relative;z-index:1">${mode==='conta'?(space==='fam'?'Quem tiver acesso de Contribuidor a esta página vê e altera os mesmos dados, em qualquer dispositivo.':'Área privada da sua conta Claude: mais ninguém os vê, mesmo que partilhe a página. Abre em qualquer dispositivo com a mesma conta.'):WEB?'Os dados ficam só neste telemóvel ou computador e não são enviados para nenhum servidor. Para os passar para outro dispositivo ou para a família, descarregue uma cópia e restaure-a lá. Faça uma cópia com regularidade.':'Não foi possível ligar à sua conta. Exporte uma cópia com regularidade.'}</p>
    ${loc?`<div class="row" style="margin-top:14px"><button class="w" data-a="migrate">Trazer ${loc} registos deste browser</button></div>`:''}</section>
   ${mode==='conta'?`<section class="card"><div class="row" style="flex-wrap:nowrap;align-items:flex-start">${icb({k:'users',c:COL[1]})}<div style="flex:1"><h2 style="margin-bottom:6px">${space==='fam'?'Partilhado com a família':'Partilhar com a família'}</h2>
    ${space==='fam'?`<p class="small muted" style="margin:0 0 12px">Os dados estão no espaço da família: quem tiver acesso de Contribuidor a esta página vê e altera os mesmos movimentos, investimentos e objetivos. Quem só pode ver ou comentar não os vê.</p><button data-a="privar">${isOwn?'Deixar de partilhar':'Usar só os meus dados'}</button>`:`<p class="small muted" style="margin:0 0 12px">Para o casal usar os mesmos dados: 1) toque em Partilhar dados; 2) no botão Partilhar desta página, convide a outra pessoa com acesso de Contribuidor. Ela abre a página e vê tudo, no telemóvel ou no computador.</p><button class="pri" data-a="partilhar">Partilhar dados</button>`}</div></div></section>`:''}
@@ -748,7 +755,7 @@ function vDados(){
    <details style="margin-bottom:10px"><summary>Como obter os ficheiros</summary><p class="small" style="margin:4px 0"><b>Santander:</b> no Santander Online, abra a conta, vá aos movimentos, escolha o período e exporte em Excel.</p><p class="small" style="margin:4px 0"><b>e-fatura:</b> no Portal das Finanças, abra o e-fatura, área do consumidor, consulte as faturas do ano e exporte a lista.</p><p class="note">Os nomes dos menus podem variar. O ficheiro é lido na própria página; só fica guardado o que importar.</p></details>
    <input type="file" id="csvf" accept=".csv,.txt,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><div id="csvOut">${ef?efView():csv?csvView():''}</div></section>
   <div class="grid"><section class="card"><h2 style="margin-bottom:6px">Cópia de segurança</h2><p class="small muted" style="margin:0 0 12px">${n} registos. Guarde-a num local seguro: tem os seus dados financeiros.</p>
-   <div class="row">${dl?'<button class="pri" data-a="expdl">Descarregar cópia</button>':''}<button data-a="expcp">Copiar (JSON)</button></div></section>
+   <div class="row">${dl||WEB?'<button class="pri" data-a="expdl">Descarregar cópia</button>':''}<button data-a="expcp">Copiar (JSON)</button></div></section>
   <section class="card"><h2 style="margin-bottom:6px">Restaurar uma cópia</h2><p class="small muted" style="margin:0 0 12px">Junta a cópia aos dados atuais; registos iguais são substituídos.</p>
    <input type="file" id="jsonf" accept=".json,application/json"><textarea id="jsont" placeholder="ou cole aqui o conteúdo da cópia" style="margin-top:10px"></textarea><button style="margin-top:10px" data-a="impjs">Restaurar</button></section></div>
   <section class="card"><h2 style="margin-bottom:6px">Apagar tudo</h2><p class="small muted" style="margin:0 0 12px">Apaga movimentos, investimentos, objetivos e definições. Exporte uma cópia primeiro.</p><button class="danger" data-a="wipe">Apagar todos os dados</button></section>`;
@@ -861,7 +868,7 @@ function render(force){
   v.innerHTML=({movimentos:vMov,orcamento:vOrc,investimentos:vInv,creditos:vCred,planeamento:vPlan,objetivos:vObj,anuais:vAnuais,irs:vIrs,filhos:vFilhos,dados:vDados,mais:vMais}[r]||vResumo)();
   if(r==='planeamento'){renderPlanOut();roPlan.disconnect();for(const el of [$('#pc'),$('#mc')])if(el)roPlan.observe(el)}else roPlan.disconnect();
   if(r==='creditos')renderSim();
-  $('#foot').textContent=(mode==='conta'?(space==='fam'?'Dados partilhados com a família.':'Dados privados na sua conta.'):'Dados guardados neste browser.')+' As projeções são estimativas, não aconselhamento financeiro.';
+  $('#foot').textContent=(mode==='conta'?(space==='fam'?'Dados partilhados com a família.':'Dados privados na sua conta.'):WEB?'Dados guardados neste dispositivo.':'Dados guardados neste browser.')+' As projeções são estimativas, não aconselhamento financeiro.';
   if(fid){const e=document.getElementById(fid);if(e&&e!==document.activeElement&&!$('#dlg').contains(e))e.focus({preventScroll:true})}
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pend)render()},0));
@@ -903,7 +910,7 @@ const A={
   mbadd:()=>{const n=$('#nmb').value.trim(),c=cfg();if(!n||c.membros.includes(n))return;setCfg({membros:[...c.membros,n]})},
   mbdel:e=>{const c=cfg();setCfg({membros:c.membros.filter(x=>x!==e.dataset.c)})},
   expcp:async()=>{try{await navigator.clipboard.writeText(JSON.stringify({app:'financas-familia',v:1,docs},null,1));toast('Cópia copiada. Cole-a num ficheiro de texto e guarde-o.')}catch(e){toast('Não foi possível copiar neste dispositivo.')}},
-  expdl:async()=>{try{await dl.save({filename:`financas-familia-${today()}.json`,data:JSON.stringify({app:'financas-familia',v:1,docs},null,1)})}catch(e){toast('A cópia não foi descarregada.')}},
+  expdl:async()=>{if(!dl){const b=new Blob([JSON.stringify({app:'financas-familia',v:1,docs},null,1)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=`financas-familia-${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Cópia descarregada.');return}try{await dl.save({filename:`financas-familia-${today()}.json`,data:JSON.stringify({app:'financas-familia',v:1,docs},null,1)})}catch(e){toast('A cópia não foi descarregada.')}},
   impjs:()=>{const t=$('#jsont').value.trim();if(!t){toast('Escolha um ficheiro ou cole a cópia.');return}importJSON(t)},
   migrate:()=>{const l=lsGet();for(const k in l){if(k==='cfg'&&docs.cfg)continue;if(k.startsWith('m-')&&docs[k]){const ids=new Set(docs[k].tx.map(t=>t.id));put(k,{k:'m',tx:[...docs[k].tx,...l[k].tx.filter(t=>!ids.has(t.id))]})}else put(k,l[k])}try{localStorage.removeItem(LS)}catch(e){}toast('Registos trazidos para a sua conta.')},
   wipe:()=>openDlg('Apagar todos os dados?','<p style="margin-top:0">Escreva <b>apagar</b> para confirmar. Não é possível anular.</p><form id="dlgF"><label class="f">Confirmação<input id="wipe-c" name="c" autocomplete="off"></label><button class="pri full danger" style="margin-top:14px;background:var(--red);color:#fff">Apagar tudo</button></form>',fm=>{if(fm.elements.c.value.trim().toLowerCase()!=='apagar')return false;for(const k of Object.keys(docs))del(k);toast('Todos os dados foram apagados.')}),
@@ -998,6 +1005,7 @@ async function start(){
   }catch(e){clearTimeout(timer);if(mode==='load')useLocal()}
 }
 start();
+if(WEB&&'serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})});
 }
 </script>
 </body>

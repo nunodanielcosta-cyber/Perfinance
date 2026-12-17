@@ -4,8 +4,17 @@
 
 App de gestão financeira familiar num único ficheiro (`index.html`), sem servidor e sem instalação.
 
-- Abra o `index.html` num browser para usar. Neste modo os dados ficam guardados nesse browser.
-- Pode também ser usada como página no Claude (claude.ai). Aí os dados ficam guardados na conta Claude e podem ser partilhados com a família.
+**Abrir a app:** https://nunodanielcosta-cyber.github.io/Perfinance/
+
+- **Web app (GitHub Pages):** funciona no telemóvel e no computador, também sem internet. Os dados ficam guardados no próprio dispositivo e não são enviados para nenhum servidor. Para passar os dados para outro dispositivo, use *Dados e partilha › Descarregar cópia* e restaure-a no outro.
+- **Página no Claude (claude.ai):** os dados ficam na conta Claude, sincronizam entre dispositivos e podem ser partilhados com a família.
+
+### Instalar no telemóvel
+
+- **iPhone (Safari):** abra o endereço, toque em Partilhar › *Adicionar ao ecrã principal*.
+- **Android (Chrome):** abra o endereço, menu ⋮ › *Instalar app* (ou *Adicionar ao ecrã principal*).
+
+A app abre em ecrã inteiro, com o ícone próprio, como uma app normal.
 
 ## Secções
 
