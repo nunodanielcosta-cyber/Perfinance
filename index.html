@@ -51,6 +51,12 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .mtop .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px}
 .mtop .brand .logo{width:34px;height:34px;border-radius:10px}
 .pill{display:inline-flex;align-items:center;background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:999px;box-shadow:var(--sh);font-weight:600;font-size:15px}
+.tops{display:flex;align-items:center;gap:8px}
+.gsb{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:var(--sh);color:var(--mut);position:relative}
+.gsb.ok{color:var(--acc)}.gsb.auth,.gsb.err{color:var(--amb)}
+.gsb.auth::after,.gsb.err::after{content:"";position:absolute;top:9px;right:9px;width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 0 2px var(--card)}
+@media(prefers-reduced-motion:no-preference){.gsb.sync svg{animation:pls 1s ease-in-out infinite alternate}@keyframes pls{to{opacity:.3}}}
+.steps{margin:8px 0 0;padding-left:20px;font-size:14px}.steps li{margin:4px 0}.steps code{font-size:13px;background:var(--fill);padding:1px 5px;border-radius:6px}
 .pill button{border:0;background:none;color:var(--acc);min-width:44px;min-height:40px;padding:0;display:grid;place-items:center}
 .pill span{min-width:6.6em;text-align:center;white-space:nowrap}
 .title{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:8px 0 18px}
@@ -208,7 +214,8 @@ details summary{cursor:pointer;font-weight:600;color:var(--acc);min-height:44px;
   <div>
     <header class="mtop"><div class="wrap">
       <div class="brand"><svg class="logo" aria-hidden="true"><use href="#logo"/></svg><div>Finanças<small>da família</small></div></div>
-      <div class="pill" id="mpill"><button data-a="mprev" aria-label="Mês anterior"><svg class="i"><path d="M15 18l-6-6 6-6"/></svg></button><span id="mlab"></span><button data-a="mnext" aria-label="Mês seguinte"><svg class="i"><path d="M9 18l6-6-6-6"/></svg></button></div>
+      <div class="tops"><div class="pill" id="mpill"><button data-a="mprev" aria-label="Mês anterior"><svg class="i"><path d="M15 18l-6-6 6-6"/></svg></button><span id="mlab"></span><button data-a="mnext" aria-label="Mês seguinte"><svg class="i"><path d="M9 18l6-6-6-6"/></svg></button></div>
+      <button class="gsb" id="gsb" data-a="gsync" hidden aria-label="Sincronizar com o Google Drive"><svg class="i"><path d="M7 18.5a4.5 4.5 0 0 1-.7-8.95A6 6 0 0 1 17.8 9a4.75 4.75 0 0 1-.3 9.5z"/></svg></button></div>
     </div></header>
     <main class="wrap">
       <div class="title"><h1 id="vtitle">Início</h1></div>
@@ -249,6 +256,7 @@ const dayLabel=d=>{const[y,m,dd]=d.split('-').map(Number),dt=new Date(y,m-1,dd);
 
 /* ---------- ícones ---------- */
 const P={
+cloud:'M7 18.5a4.5 4.5 0 0 1-.7-8.95A6 6 0 0 1 17.8 9a4.75 4.75 0 0 1-.3 9.5z',
 home:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',cart:'M3 4h2l2.4 11h11l2-8H6.5M8 20.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M16 20.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0',
 bolt:'M13 2L4 14h7l-1 8 9-12h-7z',car:'M5 17h14v-5l-2-5H7l-2 5zM5 12h14M7 17v2M17 17v2',heart:'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
 book:'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5',smile:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9 14a4 4 0 0 0 6 0M9 9.5v.5M15 9.5v.5',
@@ -292,11 +300,73 @@ function persist(id){
   if(mode==='conta'){
     const body=docs[id],sp=space,ref=db.collection(sp==='fam'?'fam':base).doc(id),ck=sp+':'+id;
     chains[ck]=(chains[ck]||Promise.resolve()).then(()=>body?ref.set(body):ref.delete()).catch(e=>toast(e&&e.code==='quota_exceeded'?'O espaço de dados está cheio: exporte uma cópia e apague movimentos antigos.':'Não foi possível guardar. Verifique a ligação.'));
-  }else if(mode==='local')lsSet();
+  }else if(mode==='local'){lsSet();gdDirty()}
 }
 function put(id,body){docs[id]=body;if(mode==='conta')(space==='fam'?famDocs:privDocs)[id]=body;persist(id);render(true)}
 function del(id){delete docs[id];if(mode==='conta')delete (space==='fam'?famDocs:privDocs)[id];persist(id);render(true)}
-function useLocal(){mode='local';space='priv';docs=lsGet();render(true)}
+function useLocal(){mode='local';space='priv';docs=lsGet();render(true);if(WEB&&gd.fid)gdSync()}
+/* ---------- sincronização com o Google Drive (versão web) ---------- */
+const GD_DEF={cid:'',key:''};// Client ID e chave de API do Google Cloud; vazio = configurar na app
+const GDK='financas-gd',GDB='financas-gd-base',GDT='financas-gd-tok',GDS='https://www.googleapis.com/auth/drive.file';
+const jget=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},jset=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let gd={...GD_DEF,...(jget(GDK)||{})};if(!gd.cid)gd.cid=GD_DEF.cid;if(!gd.key)gd.key=GD_DEF.key;
+let gdSt=gd.fid?'auth':'off',gdErr='',gdTok=null,gdTC=null,gdT=null,gdBusy=false,gdAgain=false,gdWait=null;
+{const t=jget(GDT);if(t&&t.exp>Date.now()+60000)gdTok=t}
+const gdSave=()=>jset(GDK,{cid:gd.cid,key:gd.key,fid:gd.fid,fname:gd.fname,ver:gd.ver,last:gd.last,mail:gd.mail});
+const J=x=>JSON.stringify(x);
+function m3arr(b,l,r){const M=a=>new Map((a||[]).map(x=>[x.id,x])),B=M(b),L=M(l),R=M(r),o=[];for(const id of new Set([...L.keys(),...R.keys(),...B.keys()])){const v=pick3(B.get(id),L.get(id),R.get(id));if(v!==undefined)o.push(v)}return o}
+function pick3(b,l,r){const jb=J(b),jl=J(l),jr=J(r);if(jl===jr||jr===jb)return l;if(jl===jb)return r;return l===undefined?r:l}
+function merge3(b,l,r){const o={};for(const id of new Set([...Object.keys(b),...Object.keys(l),...Object.keys(r)])){const B=b[id],L=l[id],R=r[id],jb=J(B),jl=J(L),jr=J(R);let v;
+  if(jl===jr||jr===jb)v=L;else if(jl===jb)v=R;
+  else if(L&&R&&Array.isArray(L.tx)&&Array.isArray(R.tx))v={...R,...L,tx:m3arr(B&&B.tx,L.tx,R.tx)};
+  else if(L&&R&&Array.isArray(L.inv)&&Array.isArray(R.inv))v={...R,...L,inv:m3arr(B&&B.inv,L.inv,R.inv)};
+  else v=L===undefined?R:L;
+  if(v!==undefined)o[id]=v}return o}
+const okId=k=>/^(cfg|m-\d{4}-\d\d|[ioreadkf]-[\w-]+)$/.test(k);
+function ldScript(src){return new Promise((ok,ko)=>{if(document.querySelector(`script[src="${src}"]`)){const w=()=>ok();setTimeout(w,50);return}const s=document.createElement('script');s.src=src;s.async=true;s.onload=()=>ok();s.onerror=()=>{s.remove();ko(new Error('script'))};document.head.appendChild(s)})}
+async function gdLoadGis(){if(!(window.google&&google.accounts&&google.accounts.oauth2))await ldScript('https://accounts.google.com/gsi/client');for(let i=0;i<40&&!(window.google&&google.accounts&&google.accounts.oauth2);i++)await new Promise(r=>setTimeout(r,50))}
+function gdAuth(){return new Promise(async(ok,ko)=>{try{await gdLoadGis()}catch(e){ko(new Error('Não foi possível carregar o início de sessão da Google.'));return}
+  gdTC=google.accounts.oauth2.initTokenClient({client_id:gd.cid,scope:GDS,hint:gd.mail||undefined,callback:r=>{if(r.error){ko(new Error('Sessão Google não autorizada.'));return}gdTok={t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000};jset(GDT,gdTok);ok(gdTok)},error_callback:e=>ko(new Error(e&&e.type==='popup_closed'?'A janela da Google foi fechada.':'Não foi possível abrir a janela da Google. Permita pop-ups para este site.'))});
+  gdTC.requestAccessToken({prompt:''})})}
+const tokOk=()=>gdTok&&gdTok.exp>Date.now()+60000;
+async function gdApi(url,o={}){if(!tokOk())throw Object.assign(new Error('auth'),{auth:1});const r=await fetch(url,{...o,headers:{Authorization:'Bearer '+gdTok.t,...(o.headers||{})}});
+  if(r.status===401){gdTok=null;jset(GDT,null);throw Object.assign(new Error('auth'),{auth:1})}
+  if(r.status===404)throw Object.assign(new Error('O ficheiro de sincronização já não existe ou deixou de estar partilhado consigo.'),{gone:1});
+  if(!r.ok)throw new Error('O Google Drive respondeu com erro '+r.status+'.');return r}
+const DRV='https://www.googleapis.com/drive/v3/files',UPL='https://www.googleapis.com/upload/drive/v3/files';
+const payload=d=>J({app:'financas-familia',v:1,sync:true,at:new Date().toISOString(),docs:d});
+async function gdCreate(folder){const meta={name:'Finanças da família (sincronização).json',mimeType:'application/json'};if(folder)meta.parents=[folder];
+  const bd='fin'+nid(),body=`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${J(meta)}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${payload(docs)}\r\n--${bd}--`;
+  const r=await gdApi(UPL+'?uploadType=multipart&supportsAllDrives=true&fields=id,name,version',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body});return r.json()}
+async function gdSync(){if(!WEB||mode!=='local'||!gd.fid)return;if(gdBusy){gdAgain=true;return}
+  if(!tokOk()){gdSt='auth';renderTop();return}
+  gdBusy=true;gdSt='sync';renderTop();
+  try{
+    const meta=await(await gdApi(`${DRV}/${gd.fid}?fields=version,name&supportsAllDrives=true`)).json();
+    const base=jget(GDB)||{},snap=JSON.parse(J(docs));
+    let remote=null;
+    if(String(meta.version)===String(gd.ver)&&jget(GDB))remote=base;
+    else{const t=await(await gdApi(`${DRV}/${gd.fid}?alt=media&supportsAllDrives=true`)).text();let o={};try{o=t.trim()?JSON.parse(t):{}}catch(e){throw new Error('O ficheiro do Drive não é uma cópia desta app.')}
+      if(o.docs&&typeof o.docs!=='object')throw new Error('O ficheiro do Drive não é uma cópia desta app.');remote={};for(const k in (o.docs||{}))if(okId(k)&&o.docs[k]&&typeof o.docs[k]==='object')remote[k]=o.docs[k]}
+    const merged=merge3(base,snap,remote);let ver=meta.version;
+    if(J(merged)!==J(remote)){const r=await(await gdApi(`${UPL}/${gd.fid}?uploadType=media&supportsAllDrives=true&fields=version`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:payload(merged)})).json();ver=r.version}
+    const now=J(docs)===J(snap)?merged:merge3(snap,docs,merged),changed=J(now)!==J(docs);
+    jset(GDB,merged);gd.ver=ver;gd.fname=meta.name||gd.fname;gd.last=Date.now();gdSave();
+    if(changed){docs=now;lsSet();render(true)}
+    if(J(now)!==J(merged))gdAgain=true;
+    gdSt='ok';gdErr='';
+  }catch(e){if(e.auth)gdSt='auth';else{gdSt='err';gdErr=e.message||'Sem ligação ao Google Drive.'}}
+  gdBusy=false;renderTop();if(route()==='dados')render();
+  if(gdAgain){gdAgain=false;clearTimeout(gdT);gdT=setTimeout(gdSync,1500)}}
+function gdDirty(){if(!WEB||!gd.fid)return;clearTimeout(gdT);gdT=setTimeout(gdSync,3000)}
+async function gdPicker(folder){await ldScript('https://apis.google.com/js/api.js');await new Promise((ok,ko)=>gapi.load('picker',{callback:ok,onerror:ko}));
+  return new Promise(ok=>{const pk=google.picker,V=[];
+    if(folder){V.push(new pk.DocsView(pk.ViewId.FOLDERS).setSelectFolderEnabled(true).setIncludeFolders(true).setMimeTypes('application/vnd.google-apps.folder'));V.push(new pk.DocsView(pk.ViewId.FOLDERS).setSelectFolderEnabled(true).setOwnedByMe(false))}
+    else{V.push(new pk.DocsView(pk.ViewId.DOCS).setMimeTypes('application/json').setOwnedByMe(false));V.push(new pk.DocsView(pk.ViewId.DOCS).setMimeTypes('application/json').setIncludeFolders(true))}
+    let b=new pk.PickerBuilder().setOAuthToken(gdTok.t).setDeveloperKey(gd.key).setAppId(gd.cid.split('-')[0]).setLocale('pt-PT').enableFeature(pk.Feature.SUPPORT_DRIVES).setTitle(folder?'Escolha a pasta partilhada':'Escolha o ficheiro de sincronização').setCallback(d=>{const a=d[pk.Response.ACTION];if(a===pk.Action.PICKED){const x=d[pk.Response.DOCUMENTS][0];ok({id:x[pk.Document.ID],name:x[pk.Document.NAME]})}else if(a===pk.Action.CANCEL)ok(null)});
+    for(const v of V)b=b.addView(v);b.build().setVisible(true)})}
+async function gdEnsure(){if(tokOk())return true;try{await gdAuth();return true}catch(e){toast(e.message);return false}}
+
 function pick(){const pr=privDocs.prefs||{},hasP=Object.keys(privDocs).some(k=>k!=='prefs');space=pr.esp==='fam'?'fam':pr.esp==='priv'?'priv':(Object.keys(famDocs).length&&!hasP?'fam':'priv');const src=space==='fam'?famDocs:privDocs;docs={};for(const k in src)if(k!=='prefs')docs[k]=src[k]}
 function setPrefs(p){privDocs.prefs={...(privDocs.prefs||{}),k:'prefs',...p};const b=privDocs.prefs,ref=db.collection(base).doc('prefs');chains['p:prefs']=(chains['p:prefs']||Promise.resolve()).then(()=>ref.set(b)).catch(()=>toast('Não foi possível guardar a preferência.'))}
 
@@ -341,6 +411,7 @@ function renderTop(){
   const r=route();
   $('#vtitle').textContent=(VIEWS.find(v=>v[0]===r)||VIEWS[0])[1];
   for(const a of document.querySelectorAll('#snav a,#tabbar a')){const h=a.hash.slice(1);a.toggleAttribute('aria-current',h===r||(a.closest('#tabbar')&&h==='mais'&&!TABS.includes(r)))}
+  const gb=$('#gsb');gb.hidden=!(WEB&&gd.fid&&mode==='local');if(!gb.hidden){gb.className='gsb '+gdSt;{const t={ok:'Sincronizado com o Google Drive',sync:'A sincronizar…',auth:'Toque para ligar ao Google Drive',err:'Erro na sincronização: '+gdErr}[gdSt]||'Google Drive';gb.title=t;gb.setAttribute('aria-label',t)}}
   $('#mpill').style.visibility=['resumo','movimentos','orcamento','anuais','irs','filhos'].includes(r)?'visible':'hidden';
 }
 
@@ -752,11 +823,37 @@ function vMais(){
   ${vPessoas(c)}`;
 }
 const vPessoas=c=>`<section class="card"><h2 style="margin-bottom:6px">Pessoas da família</h2><p class="small muted" style="margin:0 0 8px">Para saber quem gastou ou recebeu cada valor.</p><div class="chips">${c.membros.map(m=>`<span class="chip">${esc(m)}${c.membros.length>1?`<button data-a="mbdel" data-c="${esc(m)}" aria-label="Remover ${esc(m)}">×</button>`:''}</span>`).join('')}</div><div class="row" style="flex-wrap:nowrap"><input id="nmb" placeholder="Nome"><button data-a="mbadd">Adicionar</button></div></section>`;
+function vDrive(){
+  if(!WEB)return '';
+  const ic=icb({k:'cloud',c:COL[1]}),org=esc(location.origin),setup=`<details style="margin-top:10px"><summary>Como criar as chaves (uma vez, cerca de 10 minutos)</summary><ol class="steps">
+   <li>Abra <b>console.cloud.google.com</b> com a sua conta Google e crie um projeto, por exemplo <i>Finanças da família</i>.</li>
+   <li>Em <b>APIs e serviços › Biblioteca</b>, ative a <b>Google Drive API</b> e a <b>Google Picker API</b>.</li>
+   <li>Em <b>Ecrã de consentimento OAuth</b> (ou <i>Google Auth Platform</i>), escolha <b>Externo</b>, dê um nome à app e, em <b>Utilizadores de teste</b> (<i>Público-alvo</i>), adicione o seu email e o do cônjuge.</li>
+   <li>Em <b>Credenciais › Criar credenciais › ID do cliente OAuth</b>, escolha <b>Aplicação Web</b> e em <b>Origens JavaScript autorizadas</b> adicione <code>${org}</code>. Copie o <b>ID do cliente</b>.</li>
+   <li>Em <b>Credenciais › Criar credenciais › Chave de API</b>, restrinja-a a <b>Referenciadores HTTP</b> <code>${org}/*</code> e às duas APIs acima. Copie a chave.</li>
+   <li>Cole os dois valores aqui. A app só tem acesso aos ficheiros que ela própria criar ou que escolher, nunca ao resto do seu Drive.</li></ol></details>`;
+  if(!gd.cid||!gd.key)return `<section class="card"><div class="row" style="flex-wrap:nowrap;align-items:flex-start">${ic}<div style="flex:1"><h2 style="margin-bottom:6px">Sincronizar com o Google Drive</h2>
+   <p class="small muted" style="margin:0 0 12px">Os dados passam a ficar também num ficheiro do seu Google Drive, numa pasta partilhada com a família. Cada telemóvel lê e junta as alterações dos outros, mesmo que tenham registado coisas ao mesmo tempo.</p>
+   <div class="fg"><label class="f">ID do cliente OAuth<input id="gd-cid" placeholder="123….apps.googleusercontent.com" autocomplete="off" spellcheck="false"></label><label class="f">Chave de API<input id="gd-key" placeholder="AIza…" autocomplete="off" spellcheck="false"></label></div>
+   <button class="pri" style="margin-top:12px" data-a="gdkeys">Guardar chaves</button>${setup}</div></div></section>`;
+  if(!gd.fid)return `<section class="card"><div class="row" style="flex-wrap:nowrap;align-items:flex-start">${ic}<div style="flex:1"><h2 style="margin-bottom:6px">Sincronizar com o Google Drive</h2>
+   <p class="small muted" style="margin:0 0 12px"><b>Primeiro telemóvel:</b> crie o ficheiro numa pasta do Drive e partilhe-a com a família. <b>Restantes:</b> escolha o ficheiro que foi partilhado consigo. Os dados que já tem neste dispositivo juntam-se aos do ficheiro.</p>
+   <div class="row"><button class="pri" data-a="gdnew">Criar ficheiro numa pasta</button><button data-a="gdpick">Usar ficheiro partilhado</button></div>
+   <button class="lnk" data-a="gdreset">Alterar as chaves</button></div></div></section>`;
+  const lt=gd.last?new Date(gd.last).toLocaleString('pt-PT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'ainda não';
+  const st={ok:'Sincronizado',sync:'A sincronizar…',auth:'É preciso entrar na conta Google',err:'Erro: '+gdErr}[gdSt]||'';
+  return `<section class="card"><div class="row" style="flex-wrap:nowrap;align-items:flex-start">${ic}<div style="flex:1"><h2 style="margin-bottom:6px">Google Drive</h2>
+   <p class="small" style="margin:0 0 2px"><b>${esc(gd.fname||'Ficheiro de sincronização')}</b></p><p class="small muted" style="margin:0 0 12px">${esc(st)} · última sincronização: ${esc(lt)}. Sincroniza ao abrir a app, depois de cada alteração e de minuto a minuto.</p>
+   <div class="row"><button class="pri" data-a="gsync">${gdSt==='auth'?'Entrar e sincronizar':'Sincronizar agora'}</button><button class="danger" data-a="gdoff">Desligar</button></div>
+   <div class="row" style="margin-top:14px;flex-wrap:nowrap"><input id="gd-mail" type="email" placeholder="email do cônjuge" autocomplete="email"><button data-a="gdshare">Partilhar</button></div>
+   <p class="note">Partilhar dá acesso de edição só a este ficheiro. Se o ficheiro estiver numa pasta já partilhada, não é preciso.</p></div></div></section>`;
+}
 function vDados(){
   const c=cfg(),n=Object.keys(docs).length,ntx=months().reduce((s,m)=>s+txOf(m).length,0),loc=mode==='conta'?Object.keys(lsGet()).length:0;
-  return `<section class="hero"><span class="lbl">${mode!=='conta'?(WEB?'Guardado neste dispositivo':'Guardado só neste browser'):space==='fam'?'Partilhado com a família':'Guardado na sua conta, só para si'}</span><div class="amt" style="font-size:34px">${ntx} movimentos</div>
-   <p style="margin:0;position:relative;z-index:1">${mode==='conta'?(space==='fam'?'Quem tiver acesso de Contribuidor a esta página vê e altera os mesmos dados, em qualquer dispositivo.':'Área privada da sua conta Claude: mais ninguém os vê, mesmo que partilhe a página. Abre em qualquer dispositivo com a mesma conta.'):WEB?'Os dados ficam só neste telemóvel ou computador e não são enviados para nenhum servidor. Para os passar para outro dispositivo ou para a família, descarregue uma cópia e restaure-a lá. Faça uma cópia com regularidade.':'Não foi possível ligar à sua conta. Exporte uma cópia com regularidade.'}</p>
+  return `<section class="hero"><span class="lbl">${mode!=='conta'?(WEB?(gd.fid?'Sincronizado pelo Google Drive':'Guardado neste dispositivo'):'Guardado só neste browser'):space==='fam'?'Partilhado com a família':'Guardado na sua conta, só para si'}</span><div class="amt" style="font-size:34px">${ntx} movimentos</div>
+   <p style="margin:0;position:relative;z-index:1">${mode==='conta'?(space==='fam'?'Quem tiver acesso de Contribuidor a esta página vê e altera os mesmos dados, em qualquer dispositivo.':'Área privada da sua conta Claude: mais ninguém os vê, mesmo que partilhe a página. Abre em qualquer dispositivo com a mesma conta.'):WEB?(gd.fid?'Os dados ficam neste dispositivo e num ficheiro do seu Google Drive, partilhado com a família. Cada dispositivo junta as alterações dos outros.':'Os dados ficam só neste telemóvel ou computador. Para os ter em vários telemóveis, ligue o Google Drive abaixo ou use as cópias de segurança.'):'Não foi possível ligar à sua conta. Exporte uma cópia com regularidade.'}</p>
    ${loc?`<div class="row" style="margin-top:14px"><button class="w" data-a="migrate">Trazer ${loc} registos deste browser</button></div>`:''}</section>
+  ${vDrive()}
   ${mode==='conta'?`<section class="card"><div class="row" style="flex-wrap:nowrap;align-items:flex-start">${icb({k:'users',c:COL[1]})}<div style="flex:1"><h2 style="margin-bottom:6px">${space==='fam'?'Partilhado com a família':'Partilhar com a família'}</h2>
    ${space==='fam'?`<p class="small muted" style="margin:0 0 12px">Os dados estão no espaço da família: quem tiver acesso de Contribuidor a esta página vê e altera os mesmos movimentos, investimentos e objetivos. Quem só pode ver ou comentar não os vê.</p><button data-a="privar">${isOwn?'Deixar de partilhar':'Usar só os meus dados'}</button>`:`<p class="small muted" style="margin:0 0 12px">Para o casal usar os mesmos dados: 1) toque em Partilhar dados; 2) no botão Partilhar desta página, convide a outra pessoa com acesso de Contribuidor. Ela abre a página e vê tudo, no telemóvel ou no computador.</p><button class="pri" data-a="partilhar">Partilhar dados</button>`}</div></div></section>`:''}
   ${vPessoas(c)}
@@ -877,7 +974,7 @@ function render(force){
   v.innerHTML=({movimentos:vMov,orcamento:vOrc,investimentos:vInv,creditos:vCred,planeamento:vPlan,objetivos:vObj,anuais:vAnuais,irs:vIrs,filhos:vFilhos,dados:vDados,mais:vMais}[r]||vResumo)();
   if(r==='planeamento'){renderPlanOut();roPlan.disconnect();for(const el of [$('#pc'),$('#mc')])if(el)roPlan.observe(el)}else roPlan.disconnect();
   if(r==='creditos')renderSim();
-  $('#foot').textContent=(mode==='conta'?(space==='fam'?'Dados partilhados com a família.':'Dados privados na sua conta.'):WEB?'Dados guardados neste dispositivo.':'Dados guardados neste browser.')+' As projeções são estimativas, não aconselhamento financeiro.';
+  $('#foot').textContent=(mode==='conta'?(space==='fam'?'Dados partilhados com a família.':'Dados privados na sua conta.'):WEB?(gd.fid?'Dados neste dispositivo, sincronizados pelo Google Drive.':'Dados guardados neste dispositivo.'):'Dados guardados neste browser.')+' As projeções são estimativas, não aconselhamento financeiro.';
   if(fid){const e=document.getElementById(fid);if(e&&e!==document.activeElement&&!$('#dlg').contains(e))e.focus({preventScroll:true})}
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pend)render()},0));
@@ -916,6 +1013,13 @@ const A={
   obed:e=>{const o={...docs[e.dataset.id],id:e.dataset.id};openDlg(esc(o.nome),objForm(o),fm=>saveObj(fm,o))},
   obdel:e=>{const id=e.dataset.id,o=docs[id];closeDlg();del(id);toast('Objetivo apagado.',()=>put(id,o))},
   objadd:e=>{const id=e.dataset.id,v=nv($('#oa').value);if(!v){toast('Indique o valor a somar.');return}const o={...docs[id]};o.poup=Math.round(((o.poup||0)+v)*100)/100;closeDlg();put(id,o);toast(f(v)+' somados a '+o.nome+'.')},
+  gdkeys:()=>{const c=$('#gd-cid').value.trim(),k=$('#gd-key').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(c)){toast('O ID do cliente termina em .apps.googleusercontent.com');return}if(k.length<20){toast('Falta a chave de API.');return}gd.cid=c;gd.key=k;gdSave();render(true)},
+  gdreset:()=>{gd.cid=GD_DEF.cid;gd.key=GD_DEF.key;if(!GD_DEF.cid){gd.cid='';gd.key=''}gdSave();render(true)},
+  gdnew:async()=>{if(!await gdEnsure())return;try{const f=await gdPicker(true);if(!f)return;toast('A criar o ficheiro…');const r=await gdCreate(f&&f.id);gd.fid=r.id;gd.fname=r.name;gd.ver=r.version;jset(GDB,JSON.parse(J(docs)));gd.last=Date.now();gdSt='ok';gdSave();render(true);toast('Ficheiro criado na pasta '+f.name+'. Partilhe a pasta com a família no Google Drive.')}catch(e){toast(e.message||'Não foi possível criar o ficheiro.')}},
+  gdpick:async()=>{if(!await gdEnsure())return;try{const f=await gdPicker(false);if(!f)return;gd.fid=f.id;gd.fname=f.name;gd.ver=null;jset(GDB,null);gdSave();await gdSync();toast(gdSt==='ok'?'Ligado. Os dados foram juntados.':gdErr||'Não foi possível sincronizar.')}catch(e){toast(e.message||'Não foi possível abrir o Google Drive.')}},
+  gsync:async()=>{if(!tokOk()&&!await gdEnsure())return;await gdSync();if(gdSt==='ok')toast('Sincronizado com o Google Drive.');else if(gdSt==='err')toast(gdErr)},
+  gdshare:async()=>{const m=$('#gd-mail').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){toast('Escreva um email válido.');return}if(!await gdEnsure())return;try{await gdApi(`${DRV}/${gd.fid}/permissions?sendNotificationEmail=true&supportsAllDrives=true`,{method:'POST',headers:{'Content-Type':'application/json'},body:J({role:'writer',type:'user',emailAddress:m})});$('#gd-mail').value='';toast('Partilhado com '+m+'. No outro telemóvel, toque em Usar ficheiro partilhado.')}catch(e){toast(e.message||'Não foi possível partilhar.')}},
+  gdoff:()=>openDlg('Desligar o Google Drive?','<p style="margin-top:0">Os dados continuam neste dispositivo e no ficheiro do Drive, mas deixam de sincronizar. Pode voltar a ligar quando quiser.</p><form id="dlgF"><button class="pri full">Desligar</button></form>',()=>{gd.fid=null;gd.fname=null;gd.ver=null;gd.last=null;gdSt='off';jset(GDB,null);gdSave();render(true);toast('Google Drive desligado.')}),
   mbadd:()=>{const n=$('#nmb').value.trim(),c=cfg();if(!n||c.membros.includes(n))return;setCfg({membros:[...c.membros,n]})},
   mbdel:e=>{const c=cfg();setCfg({membros:c.membros.filter(x=>x!==e.dataset.c)})},
   expcp:async()=>{try{await navigator.clipboard.writeText(JSON.stringify({app:'financas-familia',v:1,docs},null,1));toast('Cópia copiada. Cole-a num ficheiro de texto e guarde-o.')}catch(e){toast('Não foi possível copiar neste dispositivo.')}},
@@ -1014,6 +1118,8 @@ async function start(){
   }catch(e){clearTimeout(timer);if(mode==='load')useLocal()}
 }
 start();
+if(WEB&&gd.cid)gdLoadGis().catch(()=>{});
+if(WEB){document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&gd.fid&&tokOk())gdSync()});setInterval(()=>{if(document.visibilityState==='visible'&&gd.fid&&tokOk())gdSync()},60000)}
 if(WEB&&'serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})});
 }
 </script>

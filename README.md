@@ -6,7 +6,7 @@ App de gestão financeira familiar num único ficheiro (`index.html`), sem servi
 
 **Abrir a app:** https://nunodanielcosta-cyber.github.io/Perfinance/
 
-- **Web app (GitHub Pages):** funciona no telemóvel e no computador, também sem internet. Os dados ficam guardados no próprio dispositivo e não são enviados para nenhum servidor. Para passar os dados para outro dispositivo, use *Dados e partilha › Descarregar cópia* e restaure-a no outro.
+- **Web app (GitHub Pages):** funciona no telemóvel e no computador, também sem internet. Os dados ficam guardados no próprio dispositivo e não são enviados para nenhum servidor. Para usar os mesmos dados em vários telemóveis, ligue o **Google Drive** em *Dados e partilha*: a app guarda um ficheiro numa pasta do Drive partilhada com a família e junta as alterações de cada dispositivo (precisa de um ID do cliente OAuth e de uma chave de API do Google Cloud; os passos estão na própria app). Em alternativa, use *Descarregar cópia* e restaure-a no outro dispositivo.
 - **Página no Claude (claude.ai):** os dados ficam na conta Claude, sincronizam entre dispositivos e podem ser partilhados com a família.
 
 ### Instalar no telemóvel
