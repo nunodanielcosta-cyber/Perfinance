@@ -14,7 +14,7 @@ App de gestão financeira familiar num único ficheiro (`index.html`), sem servi
 - **iPhone (Safari):** abra o endereço, toque em Partilhar › *Adicionar ao ecrã principal*.
 - **Android (Chrome):** abra o endereço, menu ⋮ › *Instalar app* (ou *Adicionar ao ecrã principal*).
 
-A app abre em ecrã inteiro, com o ícone próprio, como uma app normal.
+A app abre em ecrã inteiro, com o ícone próprio, como uma app normal. No Android, mantenha o dedo no ícone para *Nova despesa*. No iPhone, crie na app Atalhos a ação *Abrir URL* com `https://nunodanielcosta-cyber.github.io/Perfinance/#novo` (opcional: `?v=4,50&d=Café&c=Restaurantes`).
 
 ## Secções
 
@@ -22,13 +22,16 @@ A app abre em ecrã inteiro, com o ícone próprio, como uma app normal.
 |---|---|
 | **Início** | Avisos (pagamentos anuais a chegar, orçamento quase esgotado, fixos por lançar, objetivos com prazo). Saldo do mês, receitas, despesas, taxa de poupança, gastos por categoria, últimos 12 meses, património e fundo de emergência. |
 | **Movimentos** | Despesas e receitas com categorias, pesquisa e filtros, agrupadas por dia. Fixos mensais lançados com um toque ou automaticamente no dia certo. Fotografia da fatura ou do talão em cada movimento. |
-| **Orçamento** | Limite mensal por categoria, com aviso quando passa. Gestão das categorias. |
+| **Orçamento** | Limite mensal por categoria, com aviso quando passa. Assinaturas e cobranças repetidas encontradas nos movimentos, com aviso de subida de preço. Evolução de cada categoria em 12 meses. Gestão das categorias. |
+| **Contas** | Conta à ordem, poupança, cartão de crédito e dinheiro, com saldos, transferências e acerto com o saldo do banco. |
+| **Calendário** | Os pagamentos de cada dia do mês, reais e previstos, e os dias mais pesados. |
+| **Garantias** | Quando acaba a garantia de cada compra, com aviso antes do fim. |
 | **Investimentos** | ETF, PPR, Certificados de Aforro, depósitos, ações… Mostra o ganho ou a perda, a distribuição por tipo e o histórico de valores. |
 | **Créditos** | Crédito à habitação, automóvel ou pessoal: fim do crédito, juros por pagar e simulação de amortização antecipada (reduzir o prazo ou a prestação, com comissão e comparação com investir). |
 | **Futuro** | Previsão mês a mês com base na tendência e sazonalidade dos seus meses (subsídios, férias, Natal). Projeção ano a ano a 5, 10 e 20 anos, com aumentos de rendimento, inflação, investimentos, fim dos créditos e acontecimentos previstos. Indica o ano da independência financeira. |
 | **Objetivos** | Quanto juntar por mês para chegar a cada objetivo a tempo. |
 | **Pagamentos anuais** | IUC, IMI, seguros, inspeção… Mostra quanto pôr de lado por mês e o mês mais pesado. |
-| **IRS** | Estimativa das deduções por tipo (gerais, saúde, educação, rendas, IVA de faturas), com limites editáveis. Com as faturas do e-fatura importadas, usa os setores e o IVA reais e lista as faturas pendentes. |
+| **IRS** | Simulação do imposto com escalões de 2026, IRS Jovem, dependentes e comparação entre declaração conjunta e separada: reembolso ou valor a pagar. Estimativa das deduções por tipo (gerais, saúde, educação, rendas, IVA de faturas), com limites editáveis. Com as faturas do e-fatura importadas, usa os setores e o IVA reais e lista as faturas pendentes. |
 | **Filhos e mesadas** | Mesada, mealheiro, gastos e objetivo de cada filho. |
 | **Relatório anual** | Resumo do ano: receitas, despesas, poupança, para onde foi o dinheiro, comparação com o ano anterior e tabela mês a mês. Guarda-se em PDF. |
 | **Dados e partilha** | Partilhar com a família, importar o extrato do banco (CSV ou Excel, por exemplo o do Santander) e a lista de faturas do e-fatura, cópia de segurança e restauro. Regras de categorias aprendidas com as suas correções. Bloqueio da app com código e Face ID / impressão digital. |
