@@ -20,8 +20,8 @@ A app abre em ecrã inteiro, com o ícone próprio, como uma app normal.
 
 | Secção | O que faz |
 |---|---|
-| **Início** | Saldo do mês, receitas, despesas, taxa de poupança, gastos por categoria, últimos 12 meses, património e fundo de emergência. |
-| **Movimentos** | Despesas e receitas com categorias, pesquisa e filtros, agrupadas por dia. Fixos mensais lançados com um toque. |
+| **Início** | Avisos (pagamentos anuais a chegar, orçamento quase esgotado, fixos por lançar, objetivos com prazo). Saldo do mês, receitas, despesas, taxa de poupança, gastos por categoria, últimos 12 meses, património e fundo de emergência. |
+| **Movimentos** | Despesas e receitas com categorias, pesquisa e filtros, agrupadas por dia. Fixos mensais lançados com um toque ou automaticamente no dia certo. Fotografia da fatura ou do talão em cada movimento. |
 | **Orçamento** | Limite mensal por categoria, com aviso quando passa. Gestão das categorias. |
 | **Investimentos** | ETF, PPR, Certificados de Aforro, depósitos, ações… Mostra o ganho ou a perda, a distribuição por tipo e o histórico de valores. |
 | **Créditos** | Crédito à habitação, automóvel ou pessoal: fim do crédito, juros por pagar e simulação de amortização antecipada (reduzir o prazo ou a prestação, com comissão e comparação com investir). |
@@ -30,6 +30,7 @@ A app abre em ecrã inteiro, com o ícone próprio, como uma app normal.
 | **Pagamentos anuais** | IUC, IMI, seguros, inspeção… Mostra quanto pôr de lado por mês e o mês mais pesado. |
 | **IRS** | Estimativa das deduções por tipo (gerais, saúde, educação, rendas, IVA de faturas), com limites editáveis. Com as faturas do e-fatura importadas, usa os setores e o IVA reais e lista as faturas pendentes. |
 | **Filhos e mesadas** | Mesada, mealheiro, gastos e objetivo de cada filho. |
-| **Dados e partilha** | Partilhar com a família, importar o extrato do banco (CSV ou Excel, por exemplo o do Santander) e a lista de faturas do e-fatura, cópia de segurança e restauro. |
+| **Relatório anual** | Resumo do ano: receitas, despesas, poupança, para onde foi o dinheiro, comparação com o ano anterior e tabela mês a mês. Guarda-se em PDF. |
+| **Dados e partilha** | Partilhar com a família, importar o extrato do banco (CSV ou Excel, por exemplo o do Santander) e a lista de faturas do e-fatura, cópia de segurança e restauro. Regras de categorias aprendidas com as suas correções. Bloqueio da app com código e Face ID / impressão digital. |
 
 As projeções e as estimativas de IRS são simplificadas e não são aconselhamento financeiro.
