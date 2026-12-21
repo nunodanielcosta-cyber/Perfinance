@@ -39,6 +39,12 @@ A app abre em ecrã inteiro, com o ícone próprio, como uma app normal. No Andr
 | **Património** | O que tem menos o que deve, mês a mês, com gráfico dos últimos 24 meses. |
 | **Reforma** | Quanto terá na reforma, a pensão, o capital necessário, quanto poupar por mês e a dedução do PPR no IRS. |
 | **Resumo do mês** | Nos primeiros dias do mês: quanto poupou, o que mais subiu, a nota de saúde e uma sugestão. |
+| **Contratos** | Luz, gás, net, telemóvel, ginásio e seguros, com o fim da fidelização e aviso 2 meses antes para renegociar. |
+| **Documentos e prazos** | Cartão de Cidadão, carta, passaporte, inspeção, vacinas: avisa antes de caducarem. |
+| **Presentes e datas** | Aniversários, Natal e outras datas, com orçamento por pessoa, o que já foi gasto e o ano anterior. |
+| **A sua inflação** | Compara o que a família gasta com o mesmo período do ano anterior, por categoria e nas mesmas compras. |
+| **Registar por voz** | "Gastei 12 euros no café": botão Ditar no formulário e atalho da Siri (endereço #novo?q=…). |
+| **Aparência** | Tema claro, escuro ou automático, cor de destaque, texto maior e esconder valores com um toque. |
 | **Relatório anual** | Resumo do ano: receitas, despesas, poupança, para onde foi o dinheiro, comparação com o ano anterior e tabela mês a mês. Guarda-se em PDF. |
 | **Dados e partilha** | Configuração inicial guiada, lembretes para o calendário do telemóvel (.ics), partilhar com a família, importar o extrato do banco (CSV ou Excel: Santander, CGD, Millennium, Novo Banco, ActivoBank, Revolut, Moey) e a lista de faturas do e-fatura, cópia de segurança e restauro, exportação para Excel. Regras de categorias aprendidas com as suas correções. Bloqueio da app com código e Face ID / impressão digital. |
 
