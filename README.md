@@ -21,7 +21,7 @@ A app abre em ecrã inteiro, com o ícone próprio, como uma app normal. No Andr
 | Secção | O que faz |
 |---|---|
 | **Início** | Avisos (pagamentos anuais a chegar, orçamento quase esgotado, fixos por lançar, objetivos com prazo). Saldo do mês, receitas, despesas, taxa de poupança, gastos por categoria, últimos 12 meses, património e fundo de emergência. |
-| **Movimentos** | Despesas e receitas com categorias, pesquisa e filtros, agrupadas por dia. Fixos mensais lançados com um toque ou automaticamente no dia certo. Fotografia da fatura ou do talão em cada movimento. |
+| **Movimentos** | Despesas e receitas com categorias, pesquisa e filtros, agrupadas por dia. Fixos mensais lançados com um toque ou automaticamente no dia certo. Fotografia da fatura ou do talão em cada movimento. | Na versão Claude, a fotografia da fatura preenche o valor, a data, a loja e a categoria.
 | **Orçamento** | Limite mensal por categoria, com aviso quando passa. Assinaturas e cobranças repetidas encontradas nos movimentos, com aviso de subida de preço. Evolução de cada categoria em 12 meses. Gestão das categorias. |
 | **Projetos** | Etiqueta nos movimentos (viagem, obra, festa) com o total de cada projeto, as categorias e um orçamento opcional. |
 | **Perguntar** | Na versão do Claude: perguntas em linguagem simples sobre os seus números, respondidas com os dados da app. |
@@ -30,12 +30,15 @@ A app abre em ecrã inteiro, com o ícone próprio, como uma app normal. No Andr
 | **Garantias** | Quando acaba a garantia de cada compra, com aviso antes do fim. |
 | **Investimentos** | ETF, PPR, Certificados de Aforro, depósitos, ações… Mostra o ganho ou a perda, a distribuição por tipo e o histórico de valores. |
 | **Créditos** | Crédito à habitação, automóvel ou pessoal: fim do crédito, juros por pagar e simulação de amortização antecipada (reduzir o prazo ou a prestação, com comissão e comparação com investir). Plano para acabar com todos os créditos com um valor extra por mês: juro mais alto primeiro ou mais pequeno primeiro. |
-| **Futuro** | Previsão mês a mês com base na tendência e sazonalidade dos seus meses (subsídios, férias, Natal). Projeção ano a ano a 5, 10 e 20 anos, com aumentos de rendimento, inflação, investimentos, fim dos créditos e acontecimentos previstos. Indica o ano da independência financeira. |
+| **Futuro** | Cenários "e se…": perder um salário, nascer um filho, mudar de casa ou amortizar o crédito, comparados com o futuro de hoje. Previsão mês a mês com base na tendência e sazonalidade dos seus meses (subsídios, férias, Natal). Projeção ano a ano a 5, 10 e 20 anos, com aumentos de rendimento, inflação, investimentos, fim dos créditos e acontecimentos previstos. Indica o ano da independência financeira. |
 | **Objetivos** | Quanto juntar por mês para chegar a cada objetivo a tempo. |
 | **Pagamentos anuais** | IUC, IMI, seguros, inspeção… Mostra quanto pôr de lado por mês e o mês mais pesado. |
 | **IRS** | Simulação do imposto (salários, recibos verdes e rendas) com escalões de 2026 editáveis, IRS Jovem, dependentes e comparação entre declaração conjunta e separada: reembolso ou valor a pagar. Estimativa das deduções por tipo (gerais, saúde, educação, rendas, IVA de faturas), com limites editáveis. Com as faturas do e-fatura importadas, usa os setores e o IVA reais e lista as faturas pendentes. |
 | **Filhos e mesadas** | Mesada, mealheiro, gastos e objetivo de cada filho. Modo filho: cada filho entra com o seu código e só vê a sua mesada, o mealheiro e o objetivo. |
 | **Saúde financeira** | Nota de 0 a 100 (poupança, fundo de emergência, peso dos créditos, orçamento), com dicas e a evolução mês a mês. |
+| **Património** | O que tem menos o que deve, mês a mês, com gráfico dos últimos 24 meses. |
+| **Reforma** | Quanto terá na reforma, a pensão, o capital necessário, quanto poupar por mês e a dedução do PPR no IRS. |
+| **Resumo do mês** | Nos primeiros dias do mês: quanto poupou, o que mais subiu, a nota de saúde e uma sugestão. |
 | **Relatório anual** | Resumo do ano: receitas, despesas, poupança, para onde foi o dinheiro, comparação com o ano anterior e tabela mês a mês. Guarda-se em PDF. |
 | **Dados e partilha** | Configuração inicial guiada, lembretes para o calendário do telemóvel (.ics), partilhar com a família, importar o extrato do banco (CSV ou Excel: Santander, CGD, Millennium, Novo Banco, ActivoBank, Revolut, Moey) e a lista de faturas do e-fatura, cópia de segurança e restauro, exportação para Excel. Regras de categorias aprendidas com as suas correções. Bloqueio da app com código e Face ID / impressão digital. |
 
