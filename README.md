@@ -34,8 +34,9 @@ A app abre em ecrã inteiro, com o ícone próprio, como uma app normal. No Andr
 | **Objetivos** | Quanto juntar por mês para chegar a cada objetivo a tempo. |
 | **Pagamentos anuais** | IUC, IMI, seguros, inspeção… Mostra quanto pôr de lado por mês e o mês mais pesado. |
 | **IRS** | Simulação do imposto (salários, recibos verdes e rendas) com escalões de 2026 editáveis, IRS Jovem, dependentes e comparação entre declaração conjunta e separada: reembolso ou valor a pagar. Estimativa das deduções por tipo (gerais, saúde, educação, rendas, IVA de faturas), com limites editáveis. Com as faturas do e-fatura importadas, usa os setores e o IVA reais e lista as faturas pendentes. |
-| **Filhos e mesadas** | Mesada, mealheiro, gastos e objetivo de cada filho. |
+| **Filhos e mesadas** | Mesada, mealheiro, gastos e objetivo de cada filho. Modo filho: cada filho entra com o seu código e só vê a sua mesada, o mealheiro e o objetivo. |
+| **Saúde financeira** | Nota de 0 a 100 (poupança, fundo de emergência, peso dos créditos, orçamento), com dicas e a evolução mês a mês. |
 | **Relatório anual** | Resumo do ano: receitas, despesas, poupança, para onde foi o dinheiro, comparação com o ano anterior e tabela mês a mês. Guarda-se em PDF. |
-| **Dados e partilha** | Partilhar com a família, importar o extrato do banco (CSV ou Excel, por exemplo o do Santander) e a lista de faturas do e-fatura, cópia de segurança e restauro, exportação para Excel. Regras de categorias aprendidas com as suas correções. Bloqueio da app com código e Face ID / impressão digital. |
+| **Dados e partilha** | Configuração inicial guiada, lembretes para o calendário do telemóvel (.ics), partilhar com a família, importar o extrato do banco (CSV ou Excel: Santander, CGD, Millennium, Novo Banco, ActivoBank, Revolut, Moey) e a lista de faturas do e-fatura, cópia de segurança e restauro, exportação para Excel. Regras de categorias aprendidas com as suas correções. Bloqueio da app com código e Face ID / impressão digital. |
 
 As projeções e as estimativas de IRS são simplificadas e não são aconselhamento financeiro.
