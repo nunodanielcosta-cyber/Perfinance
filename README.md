@@ -45,6 +45,10 @@ A app abre em ecrã inteiro, com o ícone próprio, como uma app normal. No Andr
 | **A sua inflação** | Compara o que a família gasta com o mesmo período do ano anterior, por categoria e nas mesmas compras. |
 | **Registar por voz** | "Gastei 12 euros no café": botão Ditar no formulário e atalho da Siri (endereço #novo?q=…). |
 | **Aparência** | Tema claro, escuro ou automático, cor de destaque, texto maior e esconder valores com um toque. |
+| **Início à sua medida** | Escolher que cartões aparecem no Início e por que ordem. |
+| **Pesquisar** | Um campo que procura em movimentos (texto ou valor), contratos, documentos, datas, objetivos, projetos, contas, investimentos e créditos. |
+| **Gastos por pessoa** | Quanto gastou cada membro da família, por categoria, no mês, no ano ou nos últimos 12 meses. |
+| **Cópias automáticas** | Uma cópia por dia neste dispositivo (últimas 7 diárias e algumas semanais) para repor dados, e lembrete para descarregar a cópia. |
 | **Relatório anual** | Resumo do ano: receitas, despesas, poupança, para onde foi o dinheiro, comparação com o ano anterior e tabela mês a mês. Guarda-se em PDF. |
 | **Dados e partilha** | Configuração inicial guiada, lembretes para o calendário do telemóvel (.ics), partilhar com a família, importar o extrato do banco (CSV ou Excel: Santander, CGD, Millennium, Novo Banco, ActivoBank, Revolut, Moey) e a lista de faturas do e-fatura, cópia de segurança e restauro, exportação para Excel. Regras de categorias aprendidas com as suas correções. Bloqueio da app com código e Face ID / impressão digital. |
 
