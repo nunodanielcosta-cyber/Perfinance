@@ -1146,6 +1146,9 @@ function patTotHtml(n){const T=bensTot();if(!T.n)return '';const fin=n.l+n.i,tot
    ${row('Liquidez (contas)',f0(n.l))}${row('Investimentos',f0(n.i))}${T.g.imo?row('Imobiliário',f0(T.g.imo)):''}${T.g.vei?row('Veículos',f0(T.g.vei)):''}${T.g.out?row('Outros bens',f0(T.g.out)):''}
    ${row('<b>Total do que tem</b>',`<b>${f0(tot)}</b>`)}${row('Créditos',`<span class="neg">−${f0(n.d)}</span>`)}${row('<b>Património total líquido</b>',`<b>${liq<0?'−':''}${f0(Math.abs(liq))}</b>`)}
    <p class="note">O património líquido do topo e do gráfico conta só o dinheiro (contas e investimentos) menos os créditos. Este quadro junta também os bens, que não se podem usar de imediato.</p></section>`}
+
+/* ---------- regras aprendidas ---------- */
+const rk=s=>nrm(s).replace(/[^a-z ]+/g,' ').replace(/\s+/g,' ').trim().split(' ').filter(w=>w.length>1).slice(0,3).join(' ');
 function ruleCat(desc,t){const c=cfg(),k=rk(desc),v=k&&c.regras&&c.regras[k];return v&&(t==='r'?c.catsR:c.cats).includes(v)?v:null}
 function learn(pairs){const c=cfg(),R={...(c.regras||{})};let n=0;for(const[desc,cat]of pairs){const k=rk(desc);if(k&&R[k]!==cat){R[k]=cat;n++}}if(n)setCfg({regras:R});return n}
 
