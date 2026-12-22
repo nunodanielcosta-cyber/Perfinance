@@ -1176,6 +1176,21 @@ function patTotHtml(n){const T=bensTot();if(!T.n)return '';const fin=n.l+n.i,tot
    ${row('<b>Total do que tem</b>',`<b>${f0(tot)}</b>`)}${row('Créditos',`<span class="neg">−${f0(n.d)}</span>`)}${T.of?row('<span class="muted">Ainda por pagar das obras (não descontado)</span>',`<span class="muted">${f0(T.of)}</span>`):''}${row('<b>Património total líquido</b>',`<b>${liq<0?'−':''}${f0(Math.abs(liq))}</b>`)}
    <p class="note">O património líquido do topo e do gráfico conta só o dinheiro (contas e investimentos) menos os créditos. Este quadro junta também os bens, que não se podem usar de imediato.</p></section>`}
 
+/* ---------- pagamentos do cartão contados como despesa ---------- */
+function cardDups(){const A=accs(),isC=id=>(docs[id]||{}).tipo==='cartao',o=[];
+  for(const m of months())for(const t of txOf(m))if(t.t==='d'&&!t.bem&&!isC(t.ct)&&CARDP.test(nrm(t.desc||''))&&!CARDX.test(nrm(t.desc||'')))o.push(t);return o.sort((a,b)=>a.d<b.d?1:-1)}
+function cardDupHtml(){const L=cardDups();if(!L.length)return '';const C=accs().filter(a=>a.tipo==='cartao'),tot=L.reduce((a,t)=>a+t.v,0);
+  return `<section class="card" id="cdup"><div class="row" style="flex-wrap:nowrap;align-items:flex-start">${icb({k:'card',c:COL[3]})}<div style="flex:1;min-width:0"><h2 style="margin-bottom:6px">Pagamentos do cartão contados como despesa</h2>
+   <p class="small muted" style="margin:0 0 10px">Encontrei ${L.length} ${L.length>1?'movimentos':'movimento'} (${f0(tot)}) que parecem ser o pagamento do cartão de crédito e estão a contar como despesa. Se as compras do cartão também estão registadas, essas despesas contam a dobrar no orçamento.</p>
+   <div class="list">${L.slice(0,12).map(t=>`<button class="it" data-a="edtx" data-id="${t.id}" data-m="${ym(t.d)}">${icb(catI(t.c))}<span><span class="t" style="display:block">${esc(t.desc)}</span><span class="s" style="display:block">${fd(t.d)} · ${esc(t.c)}</span></span><span class="v">−${f0(t.v)}</span></button>`).join('')}</div>${L.length>12?`<p class="small muted">e mais ${L.length-12}…</p>`:''}
+   ${C.length?`<label class="f" style="margin-top:12px">Cartão que foi pago<select id="cdup-c">${C.map(a=>`<option value="${a.id}">${esc(a.nome)}</option>`).join('')}</select></label><div class="row" style="margin-top:12px"><button class="pri" data-a="cdupfix">Passar a transferência para o cartão</button></div>
+   <p class="note">Ficam como transferência da conta de onde saíram para o cartão: deixam de contar como despesa e o saldo do cartão fica certo. Se algum não for pagamento do cartão, abra-o e mude a categoria antes.</p>`
+   :`<p class="small" style="margin:12px 0 0">Para os corrigir, crie primeiro o cartão em Contas, com o tipo <b>Cartão de crédito</b>.</p><div class="row" style="margin-top:10px"><button class="pri" data-a="ctnew">Criar o cartão</button><button data-a="cdupx">Passar a transferência sem cartão</button></div><p class="note">Sem o cartão criado, "Passar a transferência sem cartão" só deixa de os contar como despesa.</p>`}</div></div></section>`}
+function cardDupFix(cid){const L=cardDups(),by={};let n=0;const def=accDef();
+  for(const t of L){const k=ym(t.d);(by[k]=by[k]||new Set()).add(t.id)}
+  for(const k in by){const tx=txOf(k).map(t=>{if(!by[k].has(t.id))return t;n++;const de=t.ct||def;if(cid&&de)return {id:t.id,t:'x',v:t.v,d:t.d,desc:t.desc,c:'Transferência',de,para:cid};return {...t,t:'x',c:'Transferência',de:t.ct||'',para:''}});put('m-'+k,{k:'m',tx})}
+  render(true);toast(n+(n>1?' movimentos passaram':' movimento passou')+' a transferência.')}
+
 /* ---------- regras aprendidas ---------- */
 const rk=s=>nrm(s).replace(/[^a-z ]+/g,' ').replace(/\s+/g,' ').trim().split(' ').filter(w=>w.length>1).slice(0,3).join(' ');
 function ruleCat(desc,t){const c=cfg(),k=rk(desc),v=k&&c.regras&&c.regras[k];return v&&(t==='r'?c.catsR:c.cats).includes(v)?v:null}
@@ -1205,6 +1220,7 @@ function alerts(){const c=cfg(),o=[],cm=+CUR.slice(5),s=sums(CUR),done=new Set(t
   for(const x of items('g-'))if(x.val){const n=daysTo(x.val),av=docAv(x.tipo),nm=x.tipo==='Outro'?x.nome||'Documento':x.tipo+(x.nome?' de '+x.nome:'');if(n<0&&n>=-90)o.push({k:'file',c:'var(--red)',t:`${nm} caducou`,s:'Caducou a '+fd(x.val),h:'#documentos',lv:2});else if(n>=0&&n<=av)o.push({k:'file',c:COL[5],t:`${nm} caduca ${inDays(n)}`,s:'Válido até '+fd(x.val),h:'#documentos',lv:n<=Math.min(30,av/2)?1:0})}
   for(const x of dts())if(x.n<=21)o.push({k:'gift',c:COL[8],t:`${x.nome}${x.tipo==='Natal'||nrm(x.nome).includes(nrm(x.tipo))?'':' ('+x.tipo.toLowerCase()+')'} ${inDays(x.n)}`,s:x.orc?`Orçamento ${f0(x.orc)}, gasto ${f0(x.gasto)}`:'Registe o presente quando comprar',h:'#datas',lv:x.n<=7?1:0});
   for(const b of bens())if(obra(b))for(const t of obraInfo(b).T)if(!t.p&&t.d){const dd=daysTo(t.d);if(dd<=30)o.push({k:'home',c:COL[0],t:dd<0?`Tranche em atraso: ${b.nome}`:`Tranche da obra: ${b.nome}`,s:`${f0(t.v)} ${dd<0?'previstos para':dd===0?'hoje,':'a'} ${fd(t.d)}${dd>0?` (daqui a ${dd} dias)`:''}`,h:'#patrimonio',lv:dd<=7?1:0})}
+  {const L=cardDups();if(L.length)o.push({k:'card',c:COL[3],t:'Pagamentos do cartão a contar como despesa',s:`${L.length} ${L.length>1?'movimentos':'movimento'} (${f0(L.reduce((a,t)=>a+t.v,0))}) podem estar a duplicar as compras do cartão`,h:'#dados',lv:1})}
   {const n=bkDue();if(n)o.push({k:'shield',c:COL[2],t:'Descarregue uma cópia de segurança',s:n>=99?'Os dados só estão neste dispositivo e ainda não tem nenhuma cópia':`A última foi há ${n} dias`,h:'#dados',lv:n>=2*bkInfo().ev?1:0})}
   {const F=accFcast();if(F)for(const a of F.neg)o.push({k:'bank',c:'var(--red)',t:`${a.nome} pode ficar negativa`,s:`Chega a ${'−'+f0(Math.abs(F.mn[a.id]))}${F.md[a.id]?' por volta do dia '+Math.max(F.md[a.id],+today().slice(8)):''}, com os pagamentos que faltam este mês`,h:'#contas',lv:2})}
   return o.sort((a,b)=>b.lv-a.lv)}
@@ -1356,7 +1372,7 @@ function readTx(fm,old){
   const ck=fm.querySelector('input[name=c]:checked');if(!ck){toast('Escolha a categoria.');return null}
   return {id:old?old.id:nid(),t:fm.querySelector('input[name=t]:checked').value,v:Math.round(v*100)/100,c:ck.value,d:g('d'),desc:g('desc').trim(),mb:g('mb'),...(old&&old.rec?{rec:old.rec}:{}),...(old&&old.fat?{fat:old.fat}:{}),...(g('tx-ct')?{ct:g('tx-ct')}:{}),...(+g('gar')?{gar:+g('gar')}:{}),...(g('pj').trim()?{pj:g('pj').trim().slice(0,60)}:{}),...(g('bem')&&fm.querySelector('input[name=t]:checked').value==='d'?{bem:g('bem')}:{})};
 }
-const txRow=t=>{if(t.t==='x'){const a=docs[t.de],b=docs[t.para];return `<button class="it" data-a="edtf" data-id="${t.id}" data-m="${ym(t.d)}">${icb({k:'repeat',c:COL[7]})}<span><span class="t" style="display:block">${esc(t.desc||'Transferência')}</span><span class="s" style="display:block">${esc(a?a.nome:'?')} → ${esc(b?b.nome:'?')}</span></span><span class="v muted">${f(t.v)}</span></button>`}const o=catI(t.c);return `<button class="it" data-a="edtx" data-id="${t.id}" data-m="${ym(t.d)}">${icb(o)}<span><span class="t" style="display:block">${docs['p-'+t.id]?`<span class="muted" title="Com fotografia da fatura">${ico('clip','width:15px;height:15px;vertical-align:-2px;margin-right:4px')}</span>`:''}${esc(t.desc||t.c)}</span><span class="s" style="display:block">${esc(t.c)}${t.mb&&cfg().membros.length>1?' · '+esc(t.mb):''}${t.rec?' · fixo':''}${t.gar?' · garantia':''}${t.pj?' · '+esc(t.pj):''}${t.ct&&docs[t.ct]&&accs().length>1?' · '+esc(docs[t.ct].nome):''}</span></span><span class="v ${t.t==='r'?'pos':''}">${t.t==='r'?'+':'−'}${f(t.v)}</span></button>`};
+const txRow=t=>{if(t.t==='x'){const a=docs[t.de],b=docs[t.para];return `<button class="it" data-a="edtf" data-id="${t.id}" data-m="${ym(t.d)}">${icb({k:'repeat',c:COL[7]})}<span><span class="t" style="display:block">${esc(t.desc||'Transferência')}</span><span class="s" style="display:block">${esc(a?a.nome:'?')} → ${esc(b?b.nome:t.para===''?'cartão de crédito':'?')}</span></span><span class="v muted">${f(t.v)}</span></button>`}const o=catI(t.c);return `<button class="it" data-a="edtx" data-id="${t.id}" data-m="${ym(t.d)}">${icb(o)}<span><span class="t" style="display:block">${docs['p-'+t.id]?`<span class="muted" title="Com fotografia da fatura">${ico('clip','width:15px;height:15px;vertical-align:-2px;margin-right:4px')}</span>`:''}${esc(t.desc||t.c)}</span><span class="s" style="display:block">${esc(t.c)}${t.mb&&cfg().membros.length>1?' · '+esc(t.mb):''}${t.rec?' · fixo':''}${t.gar?' · garantia':''}${t.pj?' · '+esc(t.pj):''}${t.ct&&docs[t.ct]&&accs().length>1?' · '+esc(docs[t.ct].nome):''}</span></span><span class="v ${t.t==='r'?'pos':''}">${t.t==='r'?'+':'−'}${f(t.v)}</span></button>`};
 
 /* ---------- vistas ---------- */
 function vResumo(){
@@ -1781,7 +1797,7 @@ function vDados(){
    <p style="margin:0;position:relative;z-index:1">${mode==='conta'?(space==='fam'?'Quem tiver acesso de Contribuidor a esta página vê e altera os mesmos dados, em qualquer dispositivo.':'Área privada da sua conta Claude: mais ninguém os vê, mesmo que partilhe a página. Abre em qualquer dispositivo com a mesma conta.'):WEB?(gd.fid?'Os dados ficam neste dispositivo e num ficheiro do seu Google Drive, partilhado com a família. Cada dispositivo junta as alterações dos outros.':'Os dados ficam só neste telemóvel ou computador. Para os ter em vários telemóveis, ligue o Google Drive abaixo ou use as cópias de segurança.'):'Não foi possível ligar à sua conta. Exporte uma cópia com regularidade.'}</p>
    ${loc?`<div class="row" style="margin-top:14px"><button class="w" data-a="migrate">Trazer ${loc} registos deste browser</button></div>`:''}</section>
   ${vDrive()}
-  ${bkCard()}
+  ${cardDupHtml()}${bkCard()}
   ${vLock()}
   ${uiCard()}
   ${voiceCard()}
@@ -1898,7 +1914,8 @@ function efView(){
   <p class="note" style="margin-top:4px">Deixe desligado se importa o extrato do banco, porque esses pagamentos já lá estão. Ligue se não regista as despesas de outra forma.</p>
   <div class="row" style="margin-top:12px"><button class="pri" data-a="efgo">Importar ${inv.length} faturas</button><button data-a="efx">Cancelar</button></div>`;
 }
-const CARDP=/(pag(amento|to)?\.?|liq(uidacao)?\.?|regulariz\w*|debito|prestacao)\s+(d[oa]\s+)?(cart(ao)?|cc|visa|mastercard|amex|cartao de credito)|cartao de credito|card (repayment|payment)|pagamento recebido|payment received|obrigado pelo (seu )?pagamento/;
+const CARDX=/compra|levant|lev\.|anuidade|comiss|juro/;
+const CARDP=/(pag(amento|to)?\.?|liq(uidacao)?\.?|regulariz\w*|debito|prestacao|cobr(anca)?\.?|trf\.?|transf\w*|dd|amortiz\w*)\s+((d[oa]|p\/|para( o)?|ao)\s+)?(cart(ao|\.)?|cc|visa|mastercard|amex|cartao de credito)|cartao de credito|card (repayment|payment)|pagamento recebido|payment received|obrigado pelo (seu )?pagamento/;
 function csvRows(){
   if(!csv)return [];const c=cfg(),{d,s,v,de,cr}=csv.map,seen=new Set();
   const fats=[];for(const m of months())for(const t of txOf(m)){seen.add(t.d+'|'+t.v+'|'+t.desc);if(t.fat)fats.push(t)}
@@ -1914,7 +1931,7 @@ function csvRows(){
     if(t==='d')for(const[re,k]of KW)if(re.test(desc)&&c.cats.includes(k)){cat=k;break}
     {const rc=ruleCat(desc,t);if(rc)cat=rc}
     if(!(t==='r'?c.catsR:c.cats).includes(cat)){const l=t==='r'?c.catsR:c.cats;cat=l.find(x=>/outro/i.test(x))||l[0]}
-    let tf=null;{const rb=t==='d'&&(c.regB||{})[rk(desc)];if(rb&&docs[rb])tf='__bem:'+rb}if(!tf&&CARDP.test(nrm(desc))){if(isCard&&t==='r')tf='__skip';else if(!isCard&&t==='d'&&cards.length)tf='__tf:'+(cards.find(a=>nrm(desc).includes(nrm(a.nome).split(' ').pop()))||cards[0]).id}
+    let tf=null;{const rb=t==='d'&&(c.regB||{})[rk(desc)];if(rb&&docs[rb])tf='__bem:'+rb}if(!tf&&CARDP.test(nrm(desc))&&!CARDX.test(nrm(desc))){if(isCard&&t==='r')tf='__skip';else if(!isCard&&t==='d'&&cards.length)tf='__tf:'+(cards.find(a=>nrm(desc).includes(nrm(a.nome).split(' ').pop()))||cards[0]).id}
     return {d:dt,desc,t,v:av,c:cat,tf,dup:seen.has(dt+'|'+av+'|'+desc)||(t==='d'&&fats.some(x=>Math.abs(x.v-av)<.005&&Math.abs(dn(x.d)-dn(dt))<=3))}}).filter(Boolean);
 }
 function csvOpts(r,i){const c=cfg(),cur=csv.cats[i]||r.tf||r.c,ctId=csv.ct||accDef(),A=accs().filter(a=>a.id!==ctId),L=r.t==='r'?c.catsR:c.cats;
@@ -2002,6 +2019,7 @@ const A={
   i2ob:e=>{const id=e.dataset.id,i=docs[id];const x={tipo:'casa',uso:'hab',obra:true,nome:i.nome,nota:i.nota||'',tr:i.cap||i.val?[{d:i.ini||today(),v:i.cap||i.val,p:true}]:[{},{}]};
     openDlg('Imóvel em construção',`<p class="small" style="margin:0 0 12px">O investimento "${esc(i.nome)}" passa a imóvel em construção. O capital investido (${f0(i.cap||i.val||0)}) fica como tranche já paga; reveja e acrescente as tranches que faltam.</p>`+bnForm(x),fm=>{if(saveBn(fm)===false)return false;del(id)});bnSync()},
   obnew:()=>{openDlg('Imóvel em construção',bnForm({tipo:'casa',uso:'hab',obra:true}),fm=>saveBn(fm));bnSync()},
+  cdupfix:()=>{const c=$('#cdup-c');cardDupFix(c&&c.value)},cdupx:()=>cardDupFix(null),
   bnnew:()=>{openDlg('Novo bem',bnForm(),fm=>saveBn(fm));bnSync()},bned:e=>{const x={...docs[e.dataset.id],id:e.dataset.id};openDlg(esc(x.nome),bnForm(x),fm=>saveBn(fm,x));bnSync()},bndel:e=>{const id=e.dataset.id,o=docs[id];del(id);closeDlg();toast('Bem apagado.',()=>put(id,o))},
   dcnew:()=>openDlg('Novo prazo',dcForm(),fm=>saveDc(fm)),dced:e=>{const x={...docs[e.dataset.id],id:e.dataset.id};openDlg('Prazo',dcForm(x),fm=>saveDc(fm,x))},dcdel:e=>{const id=e.dataset.id,o=docs[id];del(id);closeDlg();toast('Prazo apagado.',()=>put(id,o))},
   dtnew:()=>openDlg('Nova data',dtForm(),fm=>saveDt(fm)),dted:e=>{const x={...docs[e.dataset.id],id:e.dataset.id};openDlg('Data especial',dtForm(x),fm=>saveDt(fm,x))},dtdel:e=>{const id=e.dataset.id,o=docs[id];del(id);closeDlg();toast('Data apagada.',()=>put(id,o))},dtgift:e=>giftDlg(e.dataset.id),
