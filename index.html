@@ -1716,7 +1716,8 @@ function vDados(){
   <section class="card"><h2 style="margin-bottom:6px">Importar extrato do banco ou faturas do e-fatura</h2><p class="small muted" style="margin:0 0 10px">Aceita CSV e Excel (.xls, .xlsx) de qualquer banco: Santander, CGD, Millennium, Novo Banco, ActivoBank, Revolut, Moey e outros. A app reconhece se é um extrato ou uma lista de faturas, propõe as categorias e ignora o que já existe.</p>
    <details style="margin-bottom:10px"><summary>Como obter os ficheiros</summary><p class="small" style="margin:4px 0"><b>Santander:</b> no Santander Online, abra a conta, vá aos movimentos, escolha o período e exporte em Excel.</p><p class="small" style="margin:4px 0"><b>CGD, Millennium BCP, Novo Banco, ActivoBank, Moey:</b> na app ou no site do banco, abra os movimentos da conta e escolha exportar ou descarregar (CSV ou Excel). A app procura sozinha as colunas de data, descrição e valor, mesmo com débito e crédito separados ou uma coluna D/C.</p><p class="small" style="margin:4px 0"><b>Revolut:</b> na app, Conta, Extrato, formato Excel ou CSV. Só entram os movimentos concluídos e a comissão é descontada.</p><p class="small" style="margin:4px 0"><b>e-fatura:</b> no Portal das Finanças, abra o e-fatura, área do consumidor, consulte as faturas do ano e exporte a lista.</p><p class="note">Os nomes dos menus podem variar. O ficheiro é lido na própria página; só fica guardado o que importar.</p></details>
    ${(()=>{const R=Object.entries(c.regras||{});return R.length?`<details style="margin-bottom:10px"><summary>Regras aprendidas (${R.length})</summary><p class="small muted" style="margin:4px 0">Quando corrige a categoria de um movimento, a app lembra-se para a próxima importação.</p><div class="list">${R.map(([k,v])=>`<div class="it" style="grid-template-columns:minmax(0,1fr) auto;min-height:48px"><span><span class="t" style="display:block">${esc(k)}</span><span class="s" style="display:block">→ ${esc(v)}</span></span><button class="lnk danger" data-a="rgdel" data-k="${esc(k)}">Apagar</button></div>`).join('')}</div></details>`:''})()}
-   <input type="file" id="csvf" accept=".csv,.txt,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><div id="csvOut">${ef?efView():csv?csvView():''}</div></section>
+   <label class="f">1. Escolha o ficheiro<input type="file" id="csvf" accept=".csv,.txt,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+   <div id="impSt">${impStHtml()}</div><div id="csvOut">${ef?efView():csv?csvView():''}</div></section>
   <div class="grid"><section class="card"><h2 style="margin-bottom:6px">Cópia de segurança</h2><p class="small muted" style="margin:0 0 12px">${n} registos. Guarde-a num local seguro: tem os seus dados financeiros.</p>
    <div class="row">${dl||WEB?'<button class="pri" data-a="expdl">Descarregar cópia</button>':''}<button data-a="expcp">Copiar (JSON)</button></div></section>
   <section class="card"><h2 style="margin-bottom:6px">Exportar para Excel</h2><p class="small muted" style="margin:0 0 12px">Movimentos, resumo mensal, categorias por ano, contas, investimentos, créditos, faturas e garantias, cada um na sua folha. Útil para o contabilista.</p>${dl||WEB?'<button class="pri" data-a="xlsx">Descarregar Excel</button>':'<p class="small muted" style="margin:0">Não é possível descarregar ficheiros nesta vista.</p>'}</section>
@@ -1729,34 +1730,47 @@ function vDados(){
 
 /* ---------- CSV ---------- */
 function splitCSV(line,sep){const o=[];let cur='',q=false;for(let i=0;i<line.length;i++){const ch=line[i];if(q){if(ch==='"'){if(line[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}else if(ch==='"')q=true;else if(ch===sep){o.push(cur);cur=''}else cur+=ch}o.push(cur);return o.map(s=>s.trim())}
-function pDate(s){s=String(s||'').trim();let m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T]\d{1,2}:\d\d.*)?$/);if(m)return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})(?:[ T]\d{1,2}:\d\d.*)?$/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${pad(m[2])}-${pad(m[1])}`}return null}
+const MPT={jan:1,fev:2,feb:2,mar:3,abr:4,apr:4,mai:5,may:5,jun:6,jul:7,ago:8,aug:8,set:9,sep:9,out:10,oct:10,nov:11,dez:12,dec:12};
+function amt(c){let s=String(c??'').trim();if(!s)return NaN;let neg=false;if(/^\(.*\)$/.test(s)){neg=true;s=s.slice(1,-1)}s=s.replace(/eur|€/gi,'').trim();
+  const m=s.match(/^(.*?)\s*(-|\+|d|c|db|cr)$/i);if(m&&/\d/.test(m[1])){const x=m[2].toLowerCase();if(x==='-'||x==='d'||x==='db')neg=!neg;s=m[1].trim()}
+  if(/^[-+]?\d{1,3}(\.\d{3})+$/.test(s.replace(/\s/g,'')))s=s.replace(/\./g,'');const v=num(s);return isFinite(v)?(neg?-Math.abs(v):v):NaN}
+function pDate(s){s=String(s||'').trim();{const t=nrm(s).match(/^(\d{1,2})[\s.\/-]+([a-z]{3})[a-z]*\.?[\s.\/-]+(\d{2,4})$/);if(t&&MPT[t[2]]){const y=t[3].length===2?'20'+t[3]:t[3];return `${y}-${pad(MPT[t[2]])}-${pad(t[1])}`}}let m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T]\d{1,2}:\d\d.*)?$/);if(m)return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})(?:[ T]\d{1,2}:\d\d.*)?$/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${pad(m[2])}-${pad(m[1])}`}return null}
 const nrm=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
 const dn=s=>{const[y,m,d]=String(s).split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
 const cellStr=v=>{if(v instanceof Date){const d=new Date(v.getTime()+432e5);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}return v==null?'':String(v).trim()};
 const rdText=(fl,enc)=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result));r.onerror=ko;r.readAsText(fl,enc)});
 let xlsxP=null;
 function loadXLSX(){if(window.XLSX)return Promise.resolve(window.XLSX);return xlsxP=xlsxP||new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>window.XLSX?ok(window.XLSX):ko(new Error('xlsx'));sc.onerror=()=>{xlsxP=null;ko(new Error('xlsx'))};document.head.appendChild(sc)})}
+let impF=null,impMsg='',impRaw=null,impBusy=false;
+function impStHtml(){if(impBusy)return `<p class="small" style="margin:10px 0 0">A ler <b>${esc(impF?impF.name:'')}</b>…</p>`;
+  return `${impF?`<div class="row" style="margin-top:10px;flex-wrap:nowrap"><span class="small" style="flex:1;min-width:0;overflow-wrap:anywhere">${ico('file')} <b>${esc(impF.name)}</b> · ${Math.max(1,Math.round(impF.size/1024))} KB</span><button class="pri" data-a="impgo">2. Ler o ficheiro</button></div>`:''}
+  ${impMsg?`<p class="small neg" style="margin:10px 0 0">${esc(impMsg)}</p>`:''}${impRaw&&!csv&&!ef?rawHtml(impRaw):''}`}
+function rawHtml(rows){return `<details open style="margin-top:8px"><summary>Primeiras linhas lidas do ficheiro</summary><div class="scroll"><table><tbody>${rows.slice(0,10).map(r=>`<tr>${r.slice(0,8).map(c=>`<td class="small">${esc(String(c).slice(0,30))}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="note">Se o ficheiro tiver outro formato, envie-me um exemplo com os valores e nomes alterados para eu ajustar a leitura.</p></details>`}
+function impErr(m,rows){impMsg=m;impRaw=rows||null;csv=null;ef=null;const st=$('#impSt');if(st)st.innerHTML=impStHtml();else toast(m)}
 async function readImport(fl){
+  impBusy=true;impMsg='';impRaw=null;{const st=$('#impSt');if(st)st.innerHTML=impStHtml()}
   try{
     if(/\.xlsx?$/i.test(fl.name)||/spreadsheet|ms-excel/i.test(fl.type)){
-      toast('A ler o ficheiro Excel…');let X;try{X=await loadXLSX()}catch(e){toast('Não foi possível carregar o leitor de Excel. Verifique a ligação ou exporte em CSV.');return}
-      const wb=X.read(new Uint8Array(await fl.arrayBuffer()),{type:'array',cellDates:true}),ws=wb.Sheets[wb.SheetNames[0]];
-      routeRows(X.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}).map(r=>r.map(cellStr)));$('#toast').hidden=true;return}
-    let s=await rdText(fl);if(/Ã[§£©¡³ª]/.test(s)||s.includes('\ufffd'))s=await rdText(fl,'windows-1252');loadCSV(s);
-  }catch(e){toast('Não foi possível ler o ficheiro.')}
+      let X;try{X=await loadXLSX()}catch(e){impBusy=false;impErr('Não foi possível carregar o leitor de Excel. Verifique a ligação à internet ou exporte o extrato em CSV.');return}
+      const wb=X.read(new Uint8Array(await fl.arrayBuffer()),{type:'array',cellDates:true});
+      const sheets=wb.SheetNames.map(n=>X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''}).map(r=>r.map(cellStr))).sort((a,b)=>b.length-a.length);
+      impBusy=false;routeRows(sheets[0]||[]);return}
+    let s=await rdText(fl);if(/Ã[§£©¡³ª]/.test(s)||s.includes('\ufffd'))s=await rdText(fl,'windows-1252');impBusy=false;loadCSV(s);
+  }catch(e){impBusy=false;impErr('Não foi possível ler o ficheiro. Confirme que é o extrato em Excel (.xls, .xlsx) ou CSV.')}
+  finally{impBusy=false;const st=$('#impSt');if(st)st.innerHTML=impStHtml();const o=$('#csvOut');if(o&&(csv||ef)){o.scrollIntoView({behavior:'smooth',block:'start'})}}
 }
 function parseText(text){const lines=text.replace(/\r/g,'').split('\n').filter(l=>l.trim());if(!lines.length)return [];const sample=lines.slice(0,10).join('\n'),sep=[';','\t',','].sort((a,b)=>(sample.split(b).length)-(sample.split(a).length))[0];return lines.map(l=>splitCSV(l,sep))}
 function loadCSV(text){routeRows(parseText(text))}
 function routeRows(rows){
-  rows=rows.filter(r=>r&&r.some(c=>String(c).trim()));if(!rows.length){toast('Ficheiro vazio.');return}
+  rows=rows.filter(r=>r&&r.some(c=>String(c).trim()));if(!rows.length){impErr('O ficheiro está vazio.');return}
   const hi=rows.slice(0,30).findIndex(r=>{const h=r.map(nrm);return h.some(x=>/emitente|comerciante/.test(x))&&h.some(x=>/iva|setor|sector/.test(x))});
   if(hi>=0)loadEf(rows,hi);else loadRows(rows);
 }
 function loadRows(rows){
   const w=Math.max(...rows.map(r=>r.length));
-  const isN=c=>!pDate(c)&&/^[-+]?\s*[\d.,\s]+\s*(€|eur)?$/i.test(String(c).trim())&&/\d/.test(String(c))&&isFinite(num(c));
+  const isN=c=>!pDate(c)&&/^[-+(]?\s*(€|eur)?\s*[-+]?[\d.,\s]+\s*(€|eur)?\s*(-|\)|d|c|db|cr)?\s*$/i.test(String(c).trim())&&/\d/.test(String(c))&&isFinite(amt(c));
   const isD=r=>r.some(c=>pDate(c))&&r.some(isN);
-  const h=rows.findIndex(isD);if(h<0){toast('Não foram encontradas datas e valores no ficheiro.');return}
+  const h=rows.findIndex(isD);if(h<0){impErr('Não encontrei linhas com uma data e um valor. Veja abaixo as primeiras linhas que a app leu do ficheiro.',rows);return}
   const head=h>0?rows[h-1].map(x=>String(x)):rows[0].map((_,i)=>'Coluna '+(i+1)),data=rows.slice(h).filter(isD);
   const hn=Array.from({length:w},(_,i)=>nrm(head[i])),used=new Set(),col=i=>{if(i>=0)used.add(i);return i};
   const guess=(re,no)=>col(hn.findIndex((x,j)=>!used.has(j)&&re.test(x)&&!(no&&no.test(x))));
@@ -1809,13 +1823,15 @@ function efView(){
   <p class="note" style="margin-top:4px">Deixe desligado se importa o extrato do banco, porque esses pagamentos já lá estão. Ligue se não regista as despesas de outra forma.</p>
   <div class="row" style="margin-top:12px"><button class="pri" data-a="efgo">Importar ${inv.length} faturas</button><button data-a="efx">Cancelar</button></div>`;
 }
+const CARDP=/(pag(amento|to)?\.?|liq(uidacao)?\.?|regulariz\w*|debito|prestacao)\s+(d[oa]\s+)?(cart(ao)?|cc|visa|mastercard|amex|cartao de credito)|cartao de credito|card (repayment|payment)|pagamento recebido|payment received|obrigado pelo (seu )?pagamento/;
 function csvRows(){
   if(!csv)return [];const c=cfg(),{d,s,v,de,cr}=csv.map,seen=new Set();
   const fats=[];for(const m of months())for(const t of txOf(m)){seen.add(t.d+'|'+t.v+'|'+t.desc);if(t.fat)fats.push(t)}
   const {sg,fee,st}=csv.map;
-  return csv.data.map(r=>{const dt=pDate(r[d]);let val=v>=0?num(r[v]):(cr>=0&&num(r[cr])>0?num(r[cr]):-(Math.abs(num(r[de]))||NaN));
+  const A=accs(),ctId=csv.ct||accDef(),isCard=(docs[ctId]||{}).tipo==='cartao',cards=A.filter(a=>a.tipo==='cartao'&&a.id!==ctId);
+  return csv.data.map(r=>{const dt=pDate(r[d]);let val=v>=0?amt(r[v]):(cr>=0&&amt(r[cr])>0?amt(r[cr]):-(Math.abs(amt(r[de]))||NaN));
     if(sg>=0&&isFinite(val)&&String(r[sg]??'').trim())val=Math.abs(val)*(/^d/.test(nrm(r[sg]))?-1:1);
-    if(fee>=0){const fe=num(r[fee]);if(isFinite(fe)&&fe)val-=Math.abs(fe)}
+    if(fee>=0){const fe=amt(r[fee]);if(isFinite(fe)&&fe)val-=Math.abs(fe)}
     if(st>=0&&String(r[st]??'').trim()&&!/complet|conclu|efetu|process/.test(nrm(r[st])))return null;
     if(csv.inv)val=-val;if(!dt||!isFinite(val)||!val)return null;
     const desc=cleanDesc(r[s]),t=val>0?'r':'d',av=Math.round(Math.abs(val)*100)/100;let cat='Outros';
@@ -1823,14 +1839,17 @@ function csvRows(){
     if(t==='d')for(const[re,k]of KW)if(re.test(desc)&&c.cats.includes(k)){cat=k;break}
     {const rc=ruleCat(desc,t);if(rc)cat=rc}
     if(!(t==='r'?c.catsR:c.cats).includes(cat)){const l=t==='r'?c.catsR:c.cats;cat=l.find(x=>/outro/i.test(x))||l[0]}
-    return {d:dt,desc,t,v:av,c:cat,dup:seen.has(dt+'|'+av+'|'+desc)||(t==='d'&&fats.some(x=>Math.abs(x.v-av)<.005&&Math.abs(dn(x.d)-dn(dt))<=3))}}).filter(Boolean);
+    let tf=null;if(CARDP.test(nrm(desc))){if(isCard&&t==='r')tf='__skip';else if(!isCard&&t==='d'&&cards.length)tf='__tf:'+(cards.find(a=>nrm(desc).includes(nrm(a.nome).split(' ').pop()))||cards[0]).id}
+    return {d:dt,desc,t,v:av,c:cat,tf,dup:seen.has(dt+'|'+av+'|'+desc)||(t==='d'&&fats.some(x=>Math.abs(x.v-av)<.005&&Math.abs(dn(x.d)-dn(dt))<=3))}}).filter(Boolean);
 }
+function csvOpts(r,i){const c=cfg(),cur=csv.cats[i]||r.tf||r.c,ctId=csv.ct||accDef(),A=accs().filter(a=>a.id!==ctId),L=r.t==='r'?c.catsR:c.cats;
+  return `${A.length?`<optgroup label="Transferência">${A.map(a=>{const v='__tf:'+a.id;return `<option value="${v}"${cur===v?' selected':''}>${r.t==='r'?'↔ Veio de ':'↔ Para '}${esc(a.nome)}</option>`}).join('')}</optgroup>`:''}<option value="__skip"${cur==='__skip'?' selected':''}>Não importar</option><optgroup label="Categoria">${L.map(o=>`<option${o===cur?' selected':''}>${esc(o)}</option>`).join('')}</optgroup>`}
 function csvView(){
   const c=cfg(),rs=csvRows(),cs=csv.head.map((h,i)=>({h,i}));
   const sl=(k,l,opt)=>`<label class="f">${l}<select data-csv="${k}" id="csv-${k}">${opt?'<option value="-1">—</option>':''}${cs.map(x=>`<option value="${x.i}"${csv.map[k]===x.i?' selected':''}>${esc(x.h)}</option>`).join('')}</select></label>`;
   const nNew=rs.filter(r=>!r.dup).length;
   return `${csv.bk?`<p class="small" style="margin:14px 0 0">${ico('bank')} Formato reconhecido: <b>${csv.bk}</b>${csv.map.st>=0?' · só entram os movimentos concluídos':''}${csv.map.fee>=0?' · comissões incluídas no valor':''}${csv.map.sg>=0?' · sinal pela coluna '+esc(csv.head[csv.map.sg]):''}</p>`:''}<div class="fg" style="margin:14px 0">${accSel('csv-ct',csv.ct||accDef(),'Conta do extrato')}${sl('d','Data')}${sl('s','Descrição')}${sl('v','Valor (com sinal)',1)}${sl('de','Débito',1)}${sl('cr','Crédito',1)}<label class="row" style="min-height:44px;font-weight:600"><input type="checkbox" id="csv-inv" style="width:22px;min-height:22px"${csv.inv?' checked':''}>Trocar sinal</label></div>
-  ${rs.length?`<p><b>${rs.length} movimentos lidos, ${nNew} novos.</b> Confira as categorias:</p><div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Descrição</th><th class="n">Valor</th><th>Categoria</th></tr></thead><tbody>${rs.slice(0,200).map((r,i)=>`<tr${r.dup?' class="muted"':''}><td>${fd(r.d)}</td><td>${esc(r.desc)}${r.dup?' · já existe':''}</td><td class="n ${r.t==='r'?'pos':''}">${r.t==='r'?'+':'−'}${f(r.v)}</td><td><select data-csvc="${i}" id="csvc-${i}" aria-label="Categoria">${opts(r.t==='r'?c.catsR:c.cats,csv.cats[i]||r.c)}</select></td></tr>`).join('')}</tbody></table></div>${rs.length>200?'<p class="note">A mostrar 200; os restantes usam a categoria proposta.</p>':''}
+  ${rs.length?`<p><b>${rs.length} movimentos lidos, ${nNew} novos.</b> Confira as categorias:</p><div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Descrição</th><th class="n">Valor</th><th>Categoria</th></tr></thead><tbody>${rs.slice(0,200).map((r,i)=>`<tr${r.dup?' class="muted"':''}><td>${fd(r.d)}</td><td>${esc(r.desc)}${r.dup?' · já existe':''}</td><td class="n ${r.t==='r'?'pos':''}">${r.t==='r'?'+':'−'}${f(r.v)}</td><td><select data-csvc="${i}" id="csvc-${i}" aria-label="Categoria">${csvOpts(r,i)}</select></td></tr>`).join('')}</tbody></table></div>${rs.length>200?'<p class="note">A mostrar 200; os restantes usam a categoria proposta.</p>':''}
   <div class="row" style="margin-top:12px"><button class="pri" data-a="csvgo">Importar ${nNew} movimentos</button><button data-a="csvx">Cancelar</button></div>`:'<p class="neg">Não foi possível ler datas e valores com estas colunas. Ajuste as colunas acima.</p>'}`;
 }
 
@@ -1976,9 +1995,13 @@ const A={
     for(const y in by){const m=new Map(((docs['f-'+y]||{}).inv||[]).map(x=>[x.id,x]));for(const x of by[y])m.set(x.id,x);put('f-'+y,{k:'f',inv:[...m.values()].sort((a,b)=>a.d<b.d?1:-1)})}
     const n=ef.inv.length;ef=null;render(true);toast(n+' faturas importadas'+(nt?` e ${nt} movimentos criados`:'')+'. Veja o separador IRS.')},
   irssrc:e=>{const c=cfg();setCfg({irs:{...(c.irs||{}),src:e.dataset.s}})},
-  csvx:()=>{csv=null;render(true)},
-  csvgo:()=>{const rs=csvRows();const by={};const nl=learn(rs.map((r,i)=>csv.cats[i]&&csv.cats[i]!==r.c?[r.desc,csv.cats[i]]:null).filter(Boolean));rs.forEach((r,i)=>{if(r.dup)return;const k=ym(r.d);(by[k]=by[k]||[]).push({id:nid(),t:r.t,v:r.v,c:csv.cats[i]||r.c,d:r.d,desc:r.desc,mb:cfg().membros[0],...((csv.ct||accDef())?{ct:csv.ct||accDef()}:{})})});
-    let n=0;for(const k in by){const tx=[...txOf(k),...by[k]].sort((a,b)=>a.d<b.d?1:-1);n+=by[k].length;put('m-'+k,{k:'m',tx})}csv=null;render(true);toast(n+' movimentos importados.'+(nl?` A app aprendeu ${nl} ${nl>1?'regras':'regra'} para a próxima vez.`:''))}
+  csvx:()=>{csv=null;ef=null;impF=null;impMsg='';impRaw=null;render(true)},
+  impgo:()=>{if(impF)readImport(impF)},
+  csvgo:()=>{const rs=csvRows(),by={},ctId=csv.ct||accDef();const nl=learn(rs.map((r,i)=>csv.cats[i]&&!csv.cats[i].startsWith('__')&&csv.cats[i]!==r.c?[r.desc,csv.cats[i]]:null).filter(Boolean));let ntf=0;
+    rs.forEach((r,i)=>{if(r.dup)return;const ch=csv.cats[i]||r.tf||r.c;if(ch==='__skip')return;const k=ym(r.d);let t;
+      if(ch.startsWith('__tf:')){const o=ch.slice(5);if(!docs[o]||!ctId)return;t={id:nid(),t:'x',v:r.v,d:r.d,desc:r.desc,c:'Transferência',de:r.t==='d'?ctId:o,para:r.t==='d'?o:ctId};ntf++}
+      else t={id:nid(),t:r.t,v:r.v,c:ch,d:r.d,desc:r.desc,mb:cfg().membros[0],...(ctId?{ct:ctId}:{})};(by[k]=by[k]||[]).push(t)});
+    let n=0;for(const k in by){const tx=[...txOf(k),...by[k]].sort((a,b)=>a.d<b.d?1:-1);n+=by[k].length;put('m-'+k,{k:'m',tx})}csv=null;impF=null;impMsg='';render(true);toast(n+' movimentos importados'+(ntf?`, ${ntf} como transferência`:'')+'.'+(nl?` A app aprendeu ${nl} ${nl>1?'regras':'regra'} para a próxima vez.`:''))}
 };
 function saveInv(fm,old){const g=n=>fm.elements[n].value;const nome=g('nome').trim();if(!nome){toast('Indique o nome.');return false}const val=nv(g('val'))??0,cap=nv(g('cap'))??val,tipo=g('tipo');
   const i={k:'i',nome,tipo,cap,val,mens:nv(g('mens'))||0,taxa:nv(g('taxa'))??TAXA[tipo],ini:g('ini'),nota:g('nota').trim(),hist:old&&old.hist?old.hist.slice():[]};
@@ -2022,11 +2045,11 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.csv){csv.map[t.dataset.csv]=+t.value;render(true);return}
   if(t.id==='csv-inv'){csv.inv=t.checked;render(true);return}
   if(t.dataset.csvc!=null){csv.cats[t.dataset.csvc]=t.value;return}
-  if(t.id==='csvf'&&t.files[0]){readImport(t.files[0]);return}
+  if(t.id==='csvf'){impF=t.files[0]||null;impMsg='';impRaw=null;csv=null;ef=null;const o=$('#csvOut');if(o)o.innerHTML='';const st=$('#impSt');if(st)st.innerHTML=impStHtml();return}
   if(t.id==='ef-mk'){ef.mk=t.checked;return}
   if(t.id==='tx-ph'&&t.files[0]){shrink(t.files[0]).then(d=>{phPend=d;const f=$('#phf');if(f)f.innerHTML=`<span class="phth"><img src="${d}" alt=""></span><span class="small muted">Fotografia pronta: fica guardada ao gravar</span>${phReadBtn()}`;if(smp&&smpImg)phRead()}).catch(()=>toast('Não foi possível ler a imagem.'));return}
   if(t.dataset.is==='f'){render(true);return}
-  if(t.id==='csv-ct'){csv.ct=t.value;return}
+  if(t.id==='csv-ct'){csv.ct=t.value;render(true);return}
   if(t.id==='autorec'){const c=cfg();setCfg({autoRec:t.checked,autoFrom:t.checked?CUR:c.autoFrom});if(t.checked)autoRec();return}
   if(t.id==='jsonf'&&t.files[0]){const r=new FileReader();r.onload=()=>importJSON(String(r.result));r.readAsText(t.files[0]);return}
 });

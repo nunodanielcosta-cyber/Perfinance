@@ -49,6 +49,7 @@ A app abre em ecrã inteiro, com o ícone próprio, como uma app normal. No Andr
 | **Pesquisar** | Um campo que procura em movimentos (texto ou valor), contratos, documentos, datas, objetivos, projetos, contas, investimentos e créditos. |
 | **Gastos por pessoa** | Quanto gastou cada membro da família, por categoria, no mês, no ano ou nos últimos 12 meses. |
 | **Cópias automáticas** | Uma cópia por dia neste dispositivo (últimas 7 diárias e algumas semanais) para repor dados, e lembrete para descarregar a cópia. |
+| **Pagamentos do cartão** | Ao importar o extrato da conta, os pagamentos do cartão de crédito passam a transferência para o cartão (não contam como despesa); no extrato do cartão, o pagamento recebido é ignorado. |
 | **Relatório anual** | Resumo do ano: receitas, despesas, poupança, para onde foi o dinheiro, comparação com o ano anterior e tabela mês a mês. Guarda-se em PDF. |
 | **Dados e partilha** | Configuração inicial guiada, lembretes para o calendário do telemóvel (.ics), partilhar com a família, importar o extrato do banco (CSV ou Excel: Santander, CGD, Millennium, Novo Banco, ActivoBank, Revolut, Moey) e a lista de faturas do e-fatura, cópia de segurança e restauro, exportação para Excel. Regras de categorias aprendidas com as suas correções. Bloqueio da app com código e Face ID / impressão digital. |
 
