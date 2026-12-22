@@ -339,7 +339,7 @@ const TAXA={'ETF / Fundos':6,'Ações':7,'PPR':4,'Certificados de Aforro / Tesou
 const SUBC='Subscrições',CASAC='Casa e decoração',NEWC=[[CASAC,'noCasa'],[SUBC,'noSub']];
 const DEF={cats:['Casa (renda / prestação)','Alimentação','Contas da casa (luz, água, net)',CASAC,'Transportes','Saúde','Educação','Crianças','Restaurantes e cafés','Lazer e férias',SUBC,'Vestuário','Seguros','Impostos e taxas','Animais','Ofertas','Outros',SAVE],
  catsR:['Salário','Subsídios (férias / Natal)','Abono e apoios','Rendas recebidas','Juros e dividendos','Reembolso IRS','Outros'],
- orc:{},membros:['Família'],liq:0,plan:{rend:null,desp:null,cres:2,inf:2.5,tc:1.5,swr:4,hor:10,base:'tend'}};
+ orc:{},membros:['Família'],liq:0,plan:{rend:null,desp:null,cres:2,inf:2.5,tc:1.5,swr:4,hor:10,base:'tend',vimo:0}};
 const KW=[[/continente|pingo doce|lidl|aldi|intermarch|mercadona|minipre|auchan|supermerc/i,'Alimentação'],[/galp|repsol|bp |prio|cepsa|via verde|metro|cp |carris|uber|bolt|portagem|combust/i,'Transportes'],[/edp|endesa|goldenergy|epal|agua|água|meo|nos |vodafone|digi|gas|gás/i,'Contas da casa (luz, água, net)'],[/farmac|clinic|hospital|cuf|luz saude|dentist|médic|medic/i,'Saúde'],[/renda|condominio|condomínio|prestacao|prestação|credito hab|crédito hab/i,'Casa (renda / prestação)'],[/restaur|cafe|café|mcdonald|burger|pizza|glovo|uber eats|bolt food|pastelaria/i,'Restaurantes e cafés'],[/ikea|leroy|aki |\baki\b|bricomarch|bricodepot|brico dep|maxmat|conforama|jysk|zara home|h&m home|moviflor|homa\b|casa decor|area infinitas|kave home|westwing|maisons du monde|el corte ingl.s.*casa|loja das meias.*casa|tiger|flying tiger|habitat/i,CASAC],[/netflix|spotify|disney|hbo\b|hbo ?max|apple\.com|apple com|itunes|icloud|app ?store|google ?(one|play|storage)|youtube|prime video|amazon prime|primevideo|dazn|sport ?tv|eleven|playstation ?(plus|network)|psn|xbox|game ?pass|nintendo|patreon|audible|kindle|deezer|tidal|chatgpt|openai|anthropic|claude\.ai|microsoft ?365|office ?365|dropbox|adobe|canva|skyshowtime|filmin|crunchyroll|duolingo|strava|subscri|assinatura/i,SUBC],[/cinema|fnac|steam|hotel|booking|ryanair|tap /i,'Lazer e férias'],[/zara|primark|h&m|decathlon|bershka|pull/i,'Vestuário'],[/seguro|fidelidade|tranquilidade|allianz|ageas|generali/i,'Seguros'],[/escola|colegio|colégio|propina|livraria|creche/i,'Educação'],[/at |financas|finanças|imi|iuc|irs/i,'Impostos e taxas'],[/comiss|imposto do selo|imp\.? selo|manuten[cç][aã]o de conta/i,'Impostos e taxas']];
 
 /* ---------- armazenamento ---------- */
@@ -1525,6 +1525,7 @@ function project(sc){sc=sc||{};
   let cash=c.liq||0;const iv=items('i-').map(i=>({v:i.val||0,m:i.mens||0,r:(i.taxa||0)/100}));
   const dbs=items('d-').map(d=>{const S=Math.max(0,(d.saldo||0)-(sc.am&&sc.am.id===d.id?sc.am.v:0));return {S,r:d.tan||0,P:d.prest||0,inc:d.inc!==false,n:amort(S,d.tan,d.prest).n}}),d0=dbs.reduce((s,d)=>s+d.S,0);if(sc.am&&dbs.length)cash-=Math.min(sc.am.v,items('d-').find(d=>d.id===sc.am.id)?.saldo||0);
   const iv0=iv.reduce((s,i)=>s+i.v,0),evs=items('e-'),rows=[];let fi=null;
+  const vimo=(p.vimo||0)/100,B=bens(),OB={};let bvI=0,bvO=0;for(const b of B){const v=bVal(b);if(bT(b.tipo)[3]==='imo')bvI+=v;else bvO+=v;if(obra(b)){const o=obraInfo(b),yr=d=>Math.max(1,(d?+d.slice(0,4):Y0+1)-Y0);for(const t of o.T)if(!t.p){const k=yr(t.d);OB[k]=(OB[k]||0)+(t.v||0)}if(o.semd){const k=yr(b.fim);OB[k]=(OB[k]||0)+o.semd}}}const bv0=bvI+bvO;
   for(let y=1;y<=20;y++){
     let fr=0,px=0,dbt=0;
     for(const d of dbs){const free=Math.max(0,Math.min(12,12*y-Math.max(d.n,12*(y-1))));if(d.inc)fr+=d.P*free;else px+=d.P*(12-free);dbt+=isFinite(d.n)?balAfter(d.S,d.r,d.P,Math.min(12*y,d.n)):d.S}
@@ -1532,11 +1533,11 @@ function project(sc){sc=sc||{};
     mI*=1+(useT&&p.rend==null&&y<=2?T.g.r:g);mE*=1+(useT&&p.desp==null&&y<=2?T.g.d:inf);
     for(const i of iv){i.v=i.v*(1+i.r)+i.m*12*(1+i.r/2);ct+=i.m*12;ivt+=i.v}
     const ev=evs.reduce((s,e)=>s+((Y>=e.ano&&Y<e.ano+(e.rep||1))?e.v:0),0)+(sc.one?sc.one(y):0);
-    const net=inc-exp-ct+ev-px;cash=cash*(1+(cash>0?rc:0))+net;
-    const tot=cash+ivt-dbt;if(fi===null&&ivt*swr>=exp&&exp>0)fi=Y;
-    rows.push({Y,inc,exp,ct,ev,net,cash,ivt,dbt,tot,real:tot/(1+inf)**y});
+    const net=inc-exp-ct+ev-px,ob=OB[y]||0;cash=cash*(1+(cash>0?rc:0))+net-ob;bvI=bvI*(1+vimo)+ob;const bv=bvI+bvO;
+    const tot=cash+ivt+bv-dbt;if(fi===null&&ivt*swr>=exp&&exp>0)fi=Y;
+    rows.push({Y,inc,exp,ct,ev,net,ob,cash,ivt,bv,dbt,tot,real:tot/(1+inf)**y});
   }
-  return {rows,rend,desp,p,a,T,useT,fi,Y0,start:(c.liq||0)+iv0-d0};
+  return {rows,rend,desp,p,a,T,useT,fi,Y0,bv0,start:(c.liq||0)+iv0+bv0-d0};
 }
 function vPlan(){
   const c=cfg(),p=c.plan,a=avg(3),it=invTot(),evs=items('e-').sort((x,y)=>x.ano-y.ano),T=trend(),useT=p.base!=='avg'&&T.ok,bR=useT?T.L.r:a.r,bD=useT?T.L.d:a.d,bl=useT?'tendência':'média';
@@ -1552,7 +1553,7 @@ function vPlan(){
    ${inp('desp','Despesa / mês (€)',p.desp,a.n?Math.round(bD):'ex.: 2400',a.n?`vazio = ${bl}: ${f0(bD)}`:'')}
    ${accs().length?`<label class="f">Liquidez atual (€)<input id="p-liq" value="${ns(Math.round(c.liq))}" disabled title="Calculada a partir das contas"></label>`:`<label class="f">Liquidez atual (€)<input id="p-liq" data-cfg="liq" inputmode="decimal" value="${c.liq?ns(c.liq):''}" placeholder="0"></label>`}
    ${inp('cres','Aumento do rendimento (%/ano)',p.cres,'2')}
-   ${inp('inf','Inflação (%/ano)',p.inf,'2,5')}
+   ${inp('inf','Inflação (%/ano)',p.inf,'2,5')}${bens().some(b=>bT(b.tipo)[3]==='imo')?inp('vimo','Valorização dos imóveis (%/ano)',p.vimo,'0','0 = mantém o valor de hoje'):''}
    ${inp('tc','Juro da liquidez (%/ano)',p.tc,'1,5')}
    ${inp('swr','Levantamento seguro (%/ano)',p.swr,'4','para a independência financeira')}
   </div><p class="note">Investimentos: ${items('i-').length} aplicações, ${f0(it.val)} hoje, ${f0(it.m)}/mês de reforço, cada uma com o seu rendimento esperado.</p></section>
@@ -1560,7 +1561,7 @@ function vPlan(){
    ${evs.length?`<div class="list">${evs.map(e=>`<div class="it">${icb({k:e.v<0?'cal':'gift',c:e.v<0?COL[3]:COL[0]})}<span><span class="t" style="display:block">${esc(e.nome)}</span><span class="s" style="display:block">${e.ano}${(e.rep||1)>1?'–'+(e.ano+e.rep-1)+' · por ano':''}</span></span><span class="v ${e.v>0?'pos':''}">${e.v<0?'−':'+'}${f0(Math.abs(e.v))}<button class="lnk danger" style="display:block;margin-left:auto;font-size:13px;min-height:28px;padding:0" data-a="evdel" data-id="${e.id}">Apagar</button></span></div>`).join('')}</div>`:emptyBox('cal','Sem acontecimentos','Carro novo, obras, universidade dos filhos, herança, fim do crédito à habitação…','<button class="pri" data-a="evnew">Adicionar</button>')}
   </section></div>
   <section class="card"><h2 style="margin-bottom:12px">Ano a ano</h2><div class="scroll" id="planTable"></div>
-   <p class="note">${useT?'Nos dois primeiros anos, as receitas e as despesas seguem a tendência dos seus meses; depois, ':'Projeção simples: '}o rendimento sobe ${ns(p.cres)}%/ano, as despesas sobem com a inflação (${ns(p.inf)}%), os reforços mantêm-se e cada investimento rende o esperado. Quando um crédito acaba, a prestação deixa de contar. O excedente fica em liquidez. Não é aconselhamento financeiro.</p></section>`;
+   <p class="note">${useT?'Nos dois primeiros anos, as receitas e as despesas seguem a tendência dos seus meses; depois, ':'Projeção simples: '}o rendimento sobe ${ns(p.cres)}%/ano, as despesas sobem com a inflação (${ns(p.inf)}%), os reforços mantêm-se e cada investimento rende o esperado. Quando um crédito acaba, a prestação deixa de contar. O excedente fica em liquidez.${bens().length?' Os imóveis e outros bens contam no património pelo valor de hoje'+(p.vimo?` (os imóveis valorizam ${ns(p.vimo)}%/ano)`:'')+'. As tranches das obras que faltam saem da liquidez no ano previsto e passam para o valor da casa: o património não desce, só muda de forma.':''} Não é aconselhamento financeiro.</p></section>`;
 }
 function renderPlanOut(){
   const o=$('#planOut');if(!o)return;renderPlanMonth();{const co=$('#cenOut');if(co)co.innerHTML=cenOut()}
@@ -1569,11 +1570,11 @@ function renderPlanOut(){
   const at=n=>P.rows[n-1],neg=rows.find(r=>r.cash<0);
   $('#planHero').innerHTML=`<section class="hero"><span class="lbl">Património previsto em ${L.Y}</span><div class="amt">${f0(L.tot)}</div>
    <div class="stats"><div class="st"><small>Em euros de hoje</small><b>${f0(L.real)}</b></div><div class="st"><small>Poupança no 1.º ano</small><b>${f0(P.rows[0].net+P.rows[0].ct)}</b></div><div class="st"><small>Independência financeira</small><b>${P.fi||'após '+(P.Y0+20)}</b></div></div></section>`;
-  o.innerHTML=`${neg?`<p class="neg" style="font-weight:600;margin-top:0">Atenção: a liquidez fica negativa em ${neg.Y}. As despesas, os reforços e os acontecimentos passam o rendimento.</p>`:''}
+  o.innerHTML=`${neg?`<p class="neg" style="font-weight:600;margin-top:0">Atenção: a liquidez fica negativa em ${neg.Y}. ${rows.slice(0,rows.indexOf(neg)+1).some(r=>r.ob)?'Os pagamentos da obra, somados às despesas, passam o dinheiro disponível: pode precisar de crédito, de adiar tranches ou de usar investimentos.':'As despesas, os reforços e os acontecimentos passam o rendimento.'}</p>`:''}
   <svg id="pc" class="chart" role="img" aria-label="Evolução do património"></svg>
   <div class="key"><span>Património</span><span>Em euros de hoje</span></div>
   <div class="kv" style="margin-top:14px">${[5,10,20].map(n=>`<div><small>Daqui a ${n} anos · ${at(n).Y}</small><b>${fc(at(n).tot)}</b><em>${fc(at(n).real)} em € de hoje</em></div>`).join('')}</div>`;
-  $('#planTable').innerHTML=`<table><thead><tr><th>Ano</th><th class="n">Receitas</th><th class="n">Despesas</th><th class="n">Reforços</th><th class="n">Acontec.</th><th class="n">Liquidez</th><th class="n">Investimentos</th><th class="n">Créditos</th><th class="n">Património</th><th class="n">€ de hoje</th></tr></thead><tbody>${rows.map((r,i)=>`<tr${[4,9,19].includes(i)?' class="hl"':''}><td>${r.Y}</td><td class="n">${f0(r.inc)}</td><td class="n">${f0(r.exp)}</td><td class="n">${f0(r.ct)}</td><td class="n">${r.ev?(r.ev<0?'−':'+')+f0(Math.abs(r.ev)):'—'}</td><td class="n${r.cash<0?' neg':''}">${f0(r.cash)}</td><td class="n">${f0(r.ivt)}</td><td class="n">${r.dbt>0.5?'−'+f0(r.dbt):'—'}</td><td class="n">${f0(r.tot)}</td><td class="n">${f0(r.real)}</td></tr>`).join('')}</tbody></table>`;
+  $('#planTable').innerHTML=`<table><thead><tr><th>Ano</th><th class="n">Receitas</th><th class="n">Despesas</th><th class="n">Reforços</th><th class="n">Acontec.</th><th class="n">Liquidez</th><th class="n">Investimentos</th>${P.bv0||rows.some(r=>r.bv)?'<th class="n">Imóveis e bens</th>':''}<th class="n">Créditos</th><th class="n">Património</th><th class="n">€ de hoje</th></tr></thead><tbody>${rows.map((r,i)=>`<tr${[4,9,19].includes(i)?' class="hl"':''}><td>${r.Y}</td><td class="n">${f0(r.inc)}</td><td class="n">${f0(r.exp)}</td><td class="n">${f0(r.ct)}</td><td class="n">${r.ev?(r.ev<0?'−':'+')+f0(Math.abs(r.ev)):'—'}</td><td class="n${r.cash<0?' neg':''}">${f0(r.cash)}</td><td class="n">${f0(r.ivt)}</td>${P.bv0||rows.some(r=>r.bv)?`<td class="n">${f0(r.bv)}${r.ob?`<br><small class="muted">+${f0(r.ob)} obra</small>`:''}</td>`:''}<td class="n">${r.dbt>0.5?'−'+f0(r.dbt):'—'}</td><td class="n">${f0(r.tot)}</td><td class="n">${f0(r.real)}</td></tr>`).join('')}</tbody></table>`;
   drawPlan();
 }
 function drawPlan(){
