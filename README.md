@@ -53,6 +53,7 @@ A app abre em ecrã inteiro, com o ícone próprio, como uma app normal. No Andr
 | **Bens** | Casas, terrenos, garagens, lojas, carros, ouro, arte e participações em empresas, com valor estimado, crédito associado e rendas; quadro "Tudo o que tem" com o património total. |
 | **Imóveis em construção** | Preço total, tranches pagas e por pagar com datas previstas, progresso, avisos e lembretes no calendário; aparece em Investimentos e no Património. |
 | **Movimentos ligados a um bem** | Cada despesa (registada ou importada) pode ser marcada como investimento num imóvel ou bem; soma no custo da obra, não conta como despesa do mês, e a importação aprende para os extratos seguintes. |
+| **Novas categorias** | Subscrições (Apple, Netflix, Spotify, PlayStation Plus…) e Casa e decoração (IKEA, Leroy Merlin…), reconhecidas na importação e acrescentadas às listas que já existem. |
 | **Relatório anual** | Resumo do ano: receitas, despesas, poupança, para onde foi o dinheiro, comparação com o ano anterior e tabela mês a mês. Guarda-se em PDF. |
 | **Dados e partilha** | Configuração inicial guiada, lembretes para o calendário do telemóvel (.ics), partilhar com a família, importar o extrato do banco (CSV ou Excel: Santander, CGD, Millennium, Novo Banco, ActivoBank, Revolut, Moey) e a lista de faturas do e-fatura, cópia de segurança e restauro, exportação para Excel. Regras de categorias aprendidas com as suas correções. Bloqueio da app com código e Face ID / impressão digital. |
 
