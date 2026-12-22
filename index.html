@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Finanças da família</title>
-<meta name="claude:search" content="A household finance app in Portuguese styled like a polished iPhone app: expenses and income by category, budgets, investments, loans with early-repayment simulation, annual bills, IRS deductions, children's allowances and 5 to 20 year projections. Imports bank statements (CSV or Excel) and e-fatura invoice lists. Large rounded cards, a deep green mesh-gradient balance card with big numbers, a floating frosted-glass tab bar and slide-up sheets. Includes alerts, receipt photos, an annual report to save as PDF, a passcode lock, accounts with transfers, a payments calendar, subscription detection, category trends, an income tax simulator, warranty tracking, projects with tags, a debt payoff planner, Excel export and plain-language questions answered from the data. A family money manager and budget planner. Also a 0-100 financial health score with tips and history, an end-of-month balance forecast per account with negative-balance warnings, calendar (.ics) reminders, a kids' mode where each child sees only their own allowance with a code, guided first-run setup, and statement import for many Portuguese banks. Plus net worth history, a retirement planner with PPR tax deduction, a monthly recap, what-if scenarios in the forecast, and receipt reading from a photo with Claude. Also contracts and lock-in end dates, family document expiry reminders, gift budgets for birthdays and Christmas, personal inflation, voice entry, and appearance settings (dark theme, accent colour, larger text, hide amounts). Plus a customizable home screen, app-wide search, spending per family member and automatic daily backups with restore.">
+<meta name="claude:search" content="A household finance app in Portuguese styled like a polished iPhone app: expenses and income by category, budgets, investments, loans with early-repayment simulation, annual bills, IRS deductions, children's allowances and 5 to 20 year projections. Imports bank statements (CSV or Excel) and e-fatura invoice lists. Large rounded cards, a deep green mesh-gradient balance card with big numbers, a floating frosted-glass tab bar and slide-up sheets. Includes alerts, receipt photos, an annual report to save as PDF, a passcode lock, accounts with transfers, a payments calendar, subscription detection, category trends, an income tax simulator, warranty tracking, projects with tags, a debt payoff planner, Excel export and plain-language questions answered from the data. A family money manager and budget planner. Also a 0-100 financial health score with tips and history, an end-of-month balance forecast per account with negative-balance warnings, calendar (.ics) reminders, a kids' mode where each child sees only their own allowance with a code, guided first-run setup, and statement import for many Portuguese banks. Plus net worth history, a retirement planner with PPR tax deduction, a monthly recap, what-if scenarios in the forecast, and receipt reading from a photo with Claude. Also contracts and lock-in end dates, family document expiry reminders, gift budgets for birthdays and Christmas, personal inflation, voice entry, and appearance settings (dark theme, accent colour, larger text, hide amounts). Plus a customizable home screen, app-wide search, spending per family member and automatic daily backups with restore. Also property and other assets (houses, land, cars, gold) with linked mortgages and rents.">
 <link rel="artifact-thumbnail" href="thumb.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -160,7 +160,7 @@ label.f{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--mut)}
 .fab svg.i{width:28px;height:28px;stroke-width:2.5}
 @media(min-width:900px){.fab{display:none}}
 .sheet{position:fixed;inset:0;z-index:60;background:#0000004d;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center}
-.sheet[hidden]{display:none}
+.sheet[hidden],label.f[hidden]{display:none}
 .pane{background:var(--card);width:min(560px,100%);max-height:92dvh;overflow:auto;border-radius:32px 32px 0 0;padding:8px 20px calc(22px + env(safe-area-inset-bottom,0px))}
 .grab{width:38px;height:5px;border-radius:3px;background:var(--sep);margin:0 auto 12px}
 .ph{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
@@ -372,7 +372,7 @@ function merge3(b,l,r){const o={};for(const id of new Set([...Object.keys(b),...
   else if(L&&R&&Array.isArray(L.inv)&&Array.isArray(R.inv))v={...R,...L,inv:m3arr(B&&B.inv,L.inv,R.inv)};
   else v=L===undefined?R:L;
   if(v!==undefined)o[id]=v}return o}
-const okId=k=>/^(cfg|m-\d{4}-\d\d|[ioreadkfpcngh]-[\w-]+)$/.test(k);
+const okId=k=>/^(cfg|m-\d{4}-\d\d|[ioreadkfpcnghb]-[\w-]+)$/.test(k);
 function ldScript(src){return new Promise((ok,ko)=>{if(document.querySelector(`script[src="${src}"]`)){const w=()=>ok();setTimeout(w,50);return}const s=document.createElement('script');s.src=src;s.async=true;s.onload=()=>ok();s.onerror=()=>{s.remove();ko(new Error('script'))};document.head.appendChild(s)})}
 async function gdLoadGis(){if(!(window.google&&google.accounts&&google.accounts.oauth2))await ldScript('https://accounts.google.com/gsi/client');for(let i=0;i<40&&!(window.google&&google.accounts&&google.accounts.oauth2);i++)await new Promise(r=>setTimeout(r,50))}
 function gdAuth(){return new Promise(async(ok,ko)=>{try{await gdLoadGis()}catch(e){ko(new Error('Não foi possível carregar o início de sessão da Google.'));return}
@@ -797,17 +797,18 @@ function patHist(n=24){const A=accs(),B=accBal(),c=cfg(),ms=Array.from({length:n
     out.push({m,l:r2(l),i:r2(i),d:r2(d),n:r2(l+i-d),est})}
   return out}
 function patSnap(){if(mode==='load')return;const n=patNow();if(!(n.l||n.i||n.d))return;const S=(docs.cfg||{}).pat||{},o=S[CUR],v={l:r2(n.l),i:r2(n.i),d:r2(n.d)};if(o&&o.l===v.l&&o.i===v.i&&o.d===v.d)return;cfgSoft({pat:{...S,[CUR]:v}})}
-function patCard(){const n=patNow();if(!(n.l||n.i||n.d))return '';patSnap();const H=patHist(13),a=H[0].n,b=H[H.length-1].n,dlt=b-a;
-  return `<section class="card"><a href="#patrimonio" class="row" style="flex-wrap:nowrap;color:inherit;text-decoration:none"><div style="flex:1;min-width:0"><div class="small muted">Património líquido</div><div class="big" style="margin:2px 0">${b<0?'−':''}${f0(Math.abs(b))}</div><div class="small ${dlt>=0?'pos':'neg'}">${dlt>=0?'+':'−'}${f0(Math.abs(dlt))} em 12 meses</div></div><div style="width:110px;flex:none">${spark(H.map(x=>({v:x.n})),dlt>=0?'var(--acc)':'var(--red)')}</div><span class="muted">${ico('chev')}</span></a></section>`}
+function patCard(){const n=patNow();if(!(n.l||n.i||n.d||bensTot().n))return '';patSnap();const H=patHist(13),a=H[0].n,b=H[H.length-1].n,dlt=b-a;
+  return `<section class="card"><a href="#patrimonio" class="row" style="flex-wrap:nowrap;color:inherit;text-decoration:none"><div style="flex:1;min-width:0"><div class="small muted">Património líquido</div><div class="big" style="margin:2px 0">${b<0?'−':''}${f0(Math.abs(b))}</div><div class="small ${dlt>=0?'pos':'neg'}">${dlt>=0?'+':'−'}${f0(Math.abs(dlt))} em 12 meses</div>${(()=>{const T=bensTot();return T.n?`<div class="small muted">Com imóveis e outros bens: ${f0(b+T.v)}</div>`:''})()}</div><div style="width:110px;flex:none">${spark(H.map(x=>({v:x.n})),dlt>=0?'var(--acc)':'var(--red)')}</div><span class="muted">${ico('chev')}</span></a></section>`}
 function patChart(H){const W=380,Hh=200,l=64,r=8,t=10,b=24,vs=H.flatMap(x=>[x.n,x.l+x.i]),mn=Math.min(0,...vs),mx=Math.max(1,...vs)*1.05,x=i=>l+i/(H.length-1)*(W-l-r),y=v=>t+(1-(v-mn)/(mx-mn))*(Hh-t-b);
   const line=k=>H.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(k(p)).toFixed(1)}`).join(''),tk=[0,.5,1].map(q=>mn+(mx-mn)*q);
   return `<svg viewBox="0 0 ${W} ${Hh}" style="width:100%;height:auto" role="img" aria-label="Património líquido de ${mshort(H[0].m)} a ${mshort(H[H.length-1].m)}">${tk.map(v=>`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--sep)"/><text x="${l-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${esc(EC.format(v))}</text>`).join('')}
    <path d="${line(p=>p.l+p.i)}" fill="none" stroke="${COL[1]}" stroke-width="1.8" stroke-dasharray="5 4"/><path d="${line(p=>p.n)}L${x(H.length-1)},${y(Math.max(0,mn))}L${x(0)},${y(Math.max(0,mn))}Z" fill="var(--acc)" opacity=".14"/><path d="${line(p=>p.n)}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"/>
    ${[0,Math.floor((H.length-1)/2),H.length-1].map(i=>`<text x="${x(i)}" y="${Hh-6}" text-anchor="${i?i===H.length-1?'end':'middle':'start'}" font-size="12" fill="var(--mut)">${mshort(H[i].m)}</text>`).join('')}</svg>`}
-function vPat(){const n=patNow();if(!(n.l||n.i||n.d))return `<section class="card">${emptyBox('chart','Sem património registado','Crie as contas, os investimentos e os créditos para ver a evolução do que tem menos o que deve.','<button class="pri" data-a="ctnew">Nova conta</button>')}</section>`;
+function vPat(){const n=patNow();if(!(n.l||n.i||n.d))return `<section class="card">${emptyBox('chart','Sem património registado','Crie as contas, os investimentos e os créditos para ver a evolução do que tem menos o que deve.','<button class="pri" data-a="ctnew">Nova conta</button>')}</section>${bensHtml()}`;
   patSnap();const H=patHist(24),L=H[H.length-1],y1=H[H.length-13]||H[0],dl=L.n-y1.n;
   return `<section class="hero"><span class="lbl">Património líquido hoje</span><div class="amt">${L.n<0?'−':''}${cents(f(Math.abs(L.n)))}</div>
    <div class="stats"><div class="st"><small>Em 12 meses</small><b>${dl>=0?'+':'−'}${f0(Math.abs(dl))}${y1.n>0?` (${dl>=0?'+':''}${pct(dl/y1.n)})`:''}</b></div><div class="st"><small>Liquidez</small><b>${f0(L.l)}</b></div><div class="st"><small>Investimentos</small><b>${f0(L.i)}</b></div><div class="st"><small>Créditos</small><b>−${f0(L.d)}</b></div></div></section>
+  ${patTotHtml(n)}${bensHtml()}
   <section class="card"><h2 style="margin-bottom:10px">Últimos 24 meses</h2>${patChart(H)}<div class="small muted" style="display:flex;gap:16px;flex-wrap:wrap;margin-top:6px"><span><i style="display:inline-block;width:14px;height:3px;background:var(--acc);vertical-align:middle;margin-right:6px;border-radius:2px"></i>Património líquido</span><span><i style="display:inline-block;width:14px;height:0;border-top:2px dashed ${COL[1]};vertical-align:middle;margin-right:6px"></i>Liquidez + investimentos</span></div></section>
   <section class="card"><h2 style="margin-bottom:10px">Mês a mês</h2><div class="scroll"><table><thead><tr><th>Mês</th><th class="n">Tem</th><th class="n">Deve</th><th class="n">Líquido</th></tr></thead><tbody>${H.slice(-12).reverse().map(x=>`<tr${x.est?' class="muted"':''}><td>${mshort(x.m)}${x.est?'*':''}</td><td class="n">${fc(x.l+x.i)}</td><td class="n">${x.d?'−'+fc(x.d):'0 €'}</td><td class="n"><b>${x.n<0?'−':''}${fc(Math.abs(x.n))}</b></td></tr>`).join('')}</tbody></table></div>
    <p class="note">Tem: liquidez e investimentos. Deve: créditos. A app regista o património todos os meses. Os meses com * são estimados: a liquidez a partir dos movimentos, os investimentos pelo histórico de valores e os créditos pelas prestações.</p></section>`}
@@ -1112,8 +1113,39 @@ function bkCard(){const b=bkInfo(),solo=mode!=='conta'&&!(WEB&&gd.fid);if(bkList
    <p class="note">${b.last?`Última cópia descarregada a ${fd(b.last)}.`:'Ainda não descarregou nenhuma cópia.'} ${solo?'':'Os seus dados já estão guardados fora deste dispositivo, por isso o lembrete só aparece se o pedir.'}</p></div></div></section>`}
 function bkLHtml(){const L=bkList||[];return L.length?`<div class="list">${L.map(x=>`<div class="it" style="grid-template-columns:minmax(0,1fr) auto;min-height:48px"><span><span class="t" style="display:block">${fd(x.d)}${x.d===today()?' · hoje':''}</span><span class="s" style="display:block">${x.n} movimentos</span></span><button class="lnk" data-a="bkres" data-d="${x.d}">Repor</button></div>`).join('')}</div>`:'<p class="small muted" style="margin:0">Ainda sem cópias automáticas.</p>'}
 
-/* ---------- regras aprendidas ---------- */
-const rk=s=>nrm(s).replace(/[^a-z ]+/g,' ').replace(/\s+/g,' ').trim().split(' ').filter(w=>w.length>1).slice(0,3).join(' ');
+/* ---------- bens (imóveis, veículos, outros) ---------- */
+const BT=[['casa','Casa ou apartamento','home','imo'],['terreno','Terreno','grid','imo'],['garagem','Garagem ou arrecadação','key','imo'],['loja','Loja ou escritório','bank','imo'],['carro','Carro ou mota','car','vei'],['veiculo','Outro veículo (barco, autocaravana…)','plane','vei'],['ouro','Ouro, joias e metais','coin','out'],['arte','Arte e coleções','smile','out'],['empresa','Participação numa empresa','chart','out'],['outro','Outro bem','dots','out']];
+const BG={imo:'Imobiliário',vei:'Veículos',out:'Outros bens'},BUSO={hab:'Habitação própria',sec:'Casa de férias ou segunda casa',arr:'Arrendada',out:'Outro uso'};
+const bT=t=>BT.find(x=>x[0]===t)||BT[BT.length-1];
+const bens=()=>Object.keys(docs).filter(k=>k.startsWith('b-')).sort().map(id=>({id,...docs[id]}));
+function bensTot(){const B=bens(),g={imo:0,vei:0,out:0},seen=new Set();let d=0,v=0,r=0,rv=0;for(const b of B){g[bT(b.tipo)[3]]+=b.val||0;v+=b.val||0;if(b.uso==='arr'&&b.renda){r+=b.renda;rv+=b.val||0}if(b.deb&&docs[b.deb]&&!seen.has(b.deb)){seen.add(b.deb);d+=docs[b.deb].saldo||0}}return {v,g,d,r,rv,n:B.length}}
+function bnForm(x){x=x||{tipo:'casa',uso:'hab'};const D=items('d-');return `<form id="dlgF"><div class="fg">
+ <label class="f" style="grid-column:1/-1">Tipo<select id="bn-t" name="tipo">${BT.map(t=>`<option value="${t[0]}"${t[0]===x.tipo?' selected':''}>${esc(t[1])}</option>`).join('')}</select></label>
+ <label class="f" style="grid-column:1/-1">Nome<input id="bn-n" name="nome" required value="${esc(x.nome||'')}" placeholder="ex.: casa de Braga, apartamento do Porto"></label>
+ <label class="f">Valor estimado hoje (€)<input id="bn-v" name="val" inputmode="decimal" required value="${ns(x.val)}"></label><label class="f">Valor de compra (€)<input id="bn-c" name="comp" inputmode="decimal" value="${ns(x.comp)}" placeholder="opcional"></label>
+ <label class="f">Ano de compra<input id="bn-a" name="ano" inputmode="numeric" value="${x.ano||''}" placeholder="opcional"></label>
+ <label class="f imo-only">Uso<select id="bn-u" name="uso">${Object.entries(BUSO).map(([k,v])=>`<option value="${k}"${k===x.uso?' selected':''}>${v}</option>`).join('')}</select></label>
+ <label class="f imo-only">Renda mensal, se arrendada (€)<input id="bn-r" name="renda" inputmode="decimal" value="${ns(x.renda)}" placeholder="opcional"></label>
+ <label class="f" style="grid-column:1/-1">Crédito associado<select id="bn-d" name="deb"><option value="">Nenhum</option>${D.map(d=>`<option value="${d.id}"${d.id===x.deb?' selected':''}>${esc(d.nome)} · ${f0(d.saldo||0)} em dívida</option>`).join('')}</select></label>
+ <label class="f" style="grid-column:1/-1">Nota<input id="bn-o" name="nota" value="${esc(x.nota||'')}" placeholder="ex.: avaliação do banco em 2025"></label></div>
+ ${D.length?'':'<p class="note">Para ligar um crédito à habitação, crie-o primeiro em Créditos.</p>'}
+ <button class="pri full" style="margin-top:18px">Guardar</button>${x.id?`<button type="button" class="full danger" style="margin-top:10px" data-a="bndel" data-id="${x.id}">Apagar</button>`:''}</form>`}
+function saveBn(fm,old){const g=n=>fm.elements[n].value,v=nv(g('val'));if(!g('nome').trim()){toast('Indique o nome.');return false}if(!(v>=0)){toast('Indique o valor.');return false}
+  const t=g('tipo'),imo=bT(t)[3]==='imo';put(old?old.id:'b-'+nid(),{k:'b',tipo:t,nome:g('nome').trim(),val:r2(v),comp:nv(g('comp'))||0,ano:+g('ano')||0,uso:imo?g('uso'):'',renda:imo&&g('uso')==='arr'?(nv(g('renda'))||0):0,deb:g('deb'),nota:g('nota').trim(),dtv:today()})}
+function bnSync(){const t=$('#bn-t'),u=$('#bn-u');if(!t)return;const imo=bT(t.value)[3]==='imo';document.querySelectorAll('#dlgF .imo-only').forEach(l=>l.hidden=!imo);const r=$('#bn-r');if(r)r.closest('label').hidden=!imo||u.value!=='arr'}
+function bensHtml(){const B=bens(),T=bensTot();
+  const grp=Object.keys(BG).map(k=>{const L=B.filter(b=>bT(b.tipo)[3]===k);if(!L.length)return '';return `<h3 class="small muted" style="margin:14px 0 4px;font-weight:600">${BG[k]} · ${f0(T.g[k])}</h3><div class="list">${L.map(b=>{const t=bT(b.tipo),dv=b.deb&&docs[b.deb]?docs[b.deb].saldo||0:0,s=[esc(b.uso?BUSO[b.uso]:t[1])];
+    if(b.uso==='arr'&&b.renda)s.push(`renda ${f0(b.renda)}/mês`);if(dv)s.push(`crédito ${f0(dv)} · líquido ${f0((b.val||0)-dv)}`);if(b.comp&&b.val)s.push(`${b.val>=b.comp?'+':'−'}${f0(Math.abs(b.val-b.comp))} desde a compra`);
+    return lstIt({a:'bned',id:b.id,i:{k:t[2],c:COL[k==='imo'?0:k==='vei'?1:3]},t:b.nome,s:s.join(' · '),v:f0(b.val||0)})}).join('')}</div>`}).join('');
+  return `<section class="card"><div class="ch"><h2>Bens</h2><button class="lnk" data-a="bnnew">${ico('plus')} Novo bem</button></div>
+   ${B.length?grp+(T.r?`<p class="small" style="margin:12px 0 0">Rendas: <b>${f0(T.r)}/mês</b> (${f0(T.r*12)}/ano)${T.rv?` · rendimento bruto de ${pct(T.r*12/T.rv)} por ano sobre o valor dos imóveis arrendados`:''}</p>`:''):`<p class="small muted" style="margin:0">Registe as casas, terrenos, garagens, carros e outros bens com o valor estimado. Pode ligar cada um ao crédito correspondente para ver quanto já é seu.</p><div class="row" style="margin-top:12px"><button class="pri" data-a="bnnew">Adicionar um bem</button></div>`}
+   <p class="note">Os valores são estimativas suas. Atualize-os de vez em quando, por exemplo com a avaliação do banco ou anúncios de imóveis parecidos.</p></section>`}
+function patTotHtml(n){const T=bensTot();if(!T.n)return '';const fin=n.l+n.i,tot=fin+T.v,liq=tot-n.d;
+  const row=(a,b,o='')=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--sep);${o}"><span>${a}</span><span style="white-space:nowrap;font-variant-numeric:tabular-nums">${b}</span></div>`;
+  return `<section class="card"><h2 style="margin-bottom:6px">Tudo o que tem</h2>
+   ${row('Liquidez (contas)',f0(n.l))}${row('Investimentos',f0(n.i))}${T.g.imo?row('Imobiliário',f0(T.g.imo)):''}${T.g.vei?row('Veículos',f0(T.g.vei)):''}${T.g.out?row('Outros bens',f0(T.g.out)):''}
+   ${row('<b>Total do que tem</b>',`<b>${f0(tot)}</b>`)}${row('Créditos',`<span class="neg">−${f0(n.d)}</span>`)}${row('<b>Património total líquido</b>',`<b>${liq<0?'−':''}${f0(Math.abs(liq))}</b>`)}
+   <p class="note">O património líquido do topo e do gráfico conta só o dinheiro (contas e investimentos) menos os créditos. Este quadro junta também os bens, que não se podem usar de imediato.</p></section>`}
 function ruleCat(desc,t){const c=cfg(),k=rk(desc),v=k&&c.regras&&c.regras[k];return v&&(t==='r'?c.catsR:c.cats).includes(v)?v:null}
 function learn(pairs){const c=cfg(),R={...(c.regras||{})};let n=0;for(const[desc,cat]of pairs){const k=rk(desc);if(k&&R[k]!==cat){R[k]=cat;n++}}if(n)setCfg({regras:R});return n}
 
@@ -1922,6 +1954,7 @@ const A={
   kmon:()=>kmOn(),
   phread:()=>phRead(),
   cttnew:()=>openDlg('Novo contrato',cttForm(),fm=>saveCtt(fm)),ctted:e=>{const x={...docs[e.dataset.id],id:e.dataset.id};openDlg('Contrato',cttForm(x),fm=>saveCtt(fm,x))},cttdel:e=>{const id=e.dataset.id,o=docs[id];del(id);closeDlg();toast('Contrato apagado.',()=>put(id,o))},
+  bnnew:()=>{openDlg('Novo bem',bnForm(),fm=>saveBn(fm));bnSync()},bned:e=>{const x={...docs[e.dataset.id],id:e.dataset.id};openDlg(esc(x.nome),bnForm(x),fm=>saveBn(fm,x));bnSync()},bndel:e=>{const id=e.dataset.id,o=docs[id];del(id);closeDlg();toast('Bem apagado.',()=>put(id,o))},
   dcnew:()=>openDlg('Novo prazo',dcForm(),fm=>saveDc(fm)),dced:e=>{const x={...docs[e.dataset.id],id:e.dataset.id};openDlg('Prazo',dcForm(x),fm=>saveDc(fm,x))},dcdel:e=>{const id=e.dataset.id,o=docs[id];del(id);closeDlg();toast('Prazo apagado.',()=>put(id,o))},
   dtnew:()=>openDlg('Nova data',dtForm(),fm=>saveDt(fm)),dted:e=>{const x={...docs[e.dataset.id],id:e.dataset.id};openDlg('Data especial',dtForm(x),fm=>saveDt(fm,x))},dtdel:e=>{const id=e.dataset.id,o=docs[id];del(id);closeDlg();toast('Data apagada.',()=>put(id,o))},dtgift:e=>giftDlg(e.dataset.id),
   mic:()=>micGo(),
@@ -2008,7 +2041,7 @@ function saveInv(fm,old){const g=n=>fm.elements[n].value;const nome=g('nome').tr
   if(!old||old.val!==val)i.hist=[...i.hist,{d:today(),v:val}].slice(-60);put(old?old.id:'i-'+nid(),i)}
 function saveObj(fm,old){const g=n=>fm.elements[n].value;const nome=g('nome').trim(),alvo=nv(g('alvo'));if(!nome||!(alvo>0)){toast('Indique o nome e o valor.');return false}put(old?old.id:'o-'+nid(),{k:'o',nome,alvo,poup:nv(g('poup'))||0,data:g('data')})}
 function importJSON(t){let o;try{o=JSON.parse(t)}catch(e){toast('O conteúdo não é uma cópia válida.');return}const d=o&&o.docs;if(!d||typeof d!=='object'){toast('O conteúdo não é uma cópia desta app.');return}
-  let n=0;for(const k in d){if(!/^(cfg|m-\d{4}-\d\d|[ioreadkfpcngh]-[\w-]+)$/.test(k)||typeof d[k]!=='object')continue;put(k,d[k]);n++}toast(n+' registos restaurados.')}
+  let n=0;for(const k in d){if(!/^(cfg|m-\d{4}-\d\d|[ioreadkfpcnghb]-[\w-]+)$/.test(k)||typeof d[k]!=='object')continue;put(k,d[k]);n++}toast(n+' registos restaurados.')}
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(mode==='load'&&b.dataset.a!=='local')return;const fn=A[b.dataset.a];if(fn){e.preventDefault();fn(b)}});
 $('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg()});
@@ -2031,6 +2064,7 @@ document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='tx-s'&&!$('#dlgF [data-a=deltx]')){const tp=$('#dlgF input[name=t]:checked'),rc=tp&&ruleCat(t.value,tp.value);if(rc){const x=[...document.querySelectorAll('#cgw input[name=c]')].find(i=>i.value===rc);if(x)x.checked=true}}
 });
 document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='bn-t'||t.id==='bn-u'){bnSync();return}
   if(t.dataset.hm){const h=homeOrder();if(t.checked)h.off.delete(t.dataset.hm);else h.off.add(t.dataset.hm);homeSet({off:[...h.off]});return}
   if(t.dataset.rfc){cfgSoft({ref:{...((docs.cfg||{}).ref||{}),[t.dataset.rfc]:t.checked}});const o=$('#refOut');if(o)o.innerHTML=refOut();return}
   if(t.dataset.cn&&t.tagName==='SELECT'){const C=cenCfg(),cc={...((docs.cfg||{}).cen||{})};cc[C.t]={...C[C.t],[t.dataset.cn]:t.value};cfgSoft({cen:cc});const o=$('#cenOut');if(o)o.innerHTML=cenOut();return}
