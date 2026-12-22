@@ -1872,7 +1872,7 @@ function loadRows(rows){
   let si=guess(/descri|histor|detalhe|narrat|observa|movimento|referencia|merchant|benefici/);if(si<0)si=data[0].reduce((b,c,i)=>(!used.has(i)&&isNaN(num(c))&&!pDate(c)&&String(c).length>String(data[0][b]||'').length)?i:b,0);
   const fee=guess(/^(fee|comissao|comissoes)$/),st=guess(/^(state|estado)$/);
   const bk=hn.includes('started date')||(hn.includes('product')&&st>=0)?'Revolut':hn.some(x=>/saldo contabil/.test(x))&&de>=0?'CGD / Novo Banco':sg>=0?'Millennium / ActivoBank':'';
-  ef=null;csv={head:Array.from({length:w},(_,i)=>head[i]||'Coluna '+(i+1)),data,map:{d:di,s:si,v,de,cr,sg,fee,st},bk,inv:false,cats:{}};
+  ef=null;csv={head:Array.from({length:w},(_,i)=>head[i]||'Coluna '+(i+1)),data,map:{d:di,s:si,v,de,cr,sg,fee,st},bk,inv:false,cats:{},fn:impF?impF.name:''};csv.ct=ctGuess();
   render(true);
 }
 const cleanDesc=s=>String(s||'').replace(/\s+/g,' ').trim().replace(/^compra\s+\d{4,}\s+/i,'');
@@ -1920,7 +1920,8 @@ function csvRows(){
   if(!csv)return [];const c=cfg(),{d,s,v,de,cr}=csv.map,seen=new Set();
   const fats=[];for(const m of months())for(const t of txOf(m)){seen.add(t.d+'|'+t.v+'|'+t.desc);if(t.fat)fats.push(t)}
   const {sg,fee,st}=csv.map;
-  const A=accs(),ctId=csv.ct||accDef(),isCard=(docs[ctId]||{}).tipo==='cartao',cards=A.filter(a=>a.tipo==='cartao'&&a.id!==ctId);
+  const OT=[];if(csvCt())for(const m of months())for(const t of txOf(m))if((t.t==='d'||t.t==='r')&&t.ct&&t.ct!==csvCt()&&!t.bem)OT.push({m,t});const TRW=/tr?f|transf|top.?up|carregamento|mb ?way|poupan|saving|deposit|levantamento|from|to |para |de /;
+  const A=accs(),ctId=csvCt(),isCard=(docs[ctId]||{}).tipo==='cartao',cards=A.filter(a=>a.tipo==='cartao'&&a.id!==ctId);
   return csv.data.map(r=>{const dt=pDate(r[d]);let val=v>=0?amt(r[v]):(cr>=0&&amt(r[cr])>0?amt(r[cr]):-(Math.abs(amt(r[de]))||NaN));
     if(sg>=0&&isFinite(val)&&String(r[sg]??'').trim())val=Math.abs(val)*(/^d/.test(nrm(r[sg]))?-1:1);
     if(fee>=0){const fe=amt(r[fee]);if(isFinite(fe)&&fe)val-=Math.abs(fe)}
@@ -1932,15 +1933,33 @@ function csvRows(){
     {const rc=ruleCat(desc,t);if(rc)cat=rc}
     if(!(t==='r'?c.catsR:c.cats).includes(cat)){const l=t==='r'?c.catsR:c.cats;cat=l.find(x=>/outro/i.test(x))||l[0]}
     let tf=null;{const rb=t==='d'&&(c.regB||{})[rk(desc)];if(rb&&docs[rb])tf='__bem:'+rb}if(!tf&&CARDP.test(nrm(desc))&&!CARDX.test(nrm(desc))){if(isCard&&t==='r')tf='__skip';else if(!isCard&&t==='d'&&cards.length)tf='__tf:'+(cards.find(a=>nrm(desc).includes(nrm(a.nome).split(' ').pop()))||cards[0]).id}
-    return {d:dt,desc,t,v:av,c:cat,tf,dup:seen.has(dt+'|'+av+'|'+desc)||(t==='d'&&fats.some(x=>Math.abs(x.v-av)<.005&&Math.abs(dn(x.d)-dn(dt))<=3))}}).filter(Boolean);
+    let pair=null;if(!tf&&ctId){const an=A.map(a=>nrm(a.nome).split(' ')[0]).filter(x=>x.length>2);const o=OT.find(({t:x})=>x.t!==t&&Math.abs(x.v-av)<.005&&Math.abs(dn(x.d)-dn(dt))<=3&&(TRW.test(nrm(desc))||TRW.test(nrm(x.desc||''))||an.some(w=>nrm(desc).includes(w)||nrm(x.desc||'').includes(w))));if(o){pair={m:ym(o.t.d),id:o.t.id,ct:o.t.ct};tf='__tf:'+o.t.ct}}
+    return {d:dt,desc,t,v:av,c:cat,tf,pair,dup:seen.has(dt+'|'+av+'|'+desc)||(t==='d'&&fats.some(x=>Math.abs(x.v-av)<.005&&Math.abs(dn(x.d)-dn(dt))<=3))}}).filter(Boolean);
 }
-function csvOpts(r,i){const c=cfg(),cur=csv.cats[i]||r.tf||r.c,ctId=csv.ct||accDef(),A=accs().filter(a=>a.id!==ctId),L=r.t==='r'?c.catsR:c.cats;
+const BKN=[['santander','Santander'],['cgd|caixa geral','CGD'],['millennium|bcp','Millennium'],['novo ?banco','Novo Banco'],['activo','ActivoBank'],['revolut','Revolut'],['moey','Moey'],['bpi','BPI'],['credito agricola|ca ','Crédito Agrícola'],['montepio','Montepio'],['bankinter','Bankinter'],['n26','N26'],['wise','Wise'],['openbank','Openbank']];
+function csvBank(){const t=nrm((csv.bk||'')+' '+(csv.fn||''));for(const[re,n]of BKN)if(new RegExp(re).test(t))return n;return ''}
+function ctGuess(){const A=accs(),bn=csvBank(),fn=nrm(csv.fn||'');const card=/cart|credit|visa|master/.test(fn);
+  if(bn){const m=A.filter(a=>nrm(a.nome).includes(nrm(bn).split(' ')[0]));const pick=m.find(a=>(a.tipo==='cartao')===card)||m[0];if(pick)return pick.id;return '__new'}
+  return accDef()||'__new'}
+const csvCt=()=>csv.ct==='__new'?'':(csv.ct||accDef());
+function csvAccHtml(){const A=accs(),v=csv.ct||accDef()||'__new',nw=csv.nw||(csv.nw={nome:csvBank()||'',tipo:/cart|credit|visa|master/.test(nrm(csv.fn||''))?'cartao':'ordem',s:''});
+  return `<label class="f" style="grid-column:1/-1">Conta do extrato<select id="csv-ct">${A.map(a=>`<option value="${a.id}"${a.id===v?' selected':''}>${esc(a.nome)} · ${esc((TCT[a.tipo]||['Conta'])[0])}</option>`).join('')}<option value="__new"${v==='__new'?' selected':''}>＋ Nova conta…</option></select></label>
+   ${v==='__new'?`<div style="grid-column:1/-1;padding:12px;border-radius:14px;background:var(--bg2,rgba(127,127,127,.08))"><div class="small" style="margin-bottom:8px">${A.length?'Esta conta ainda não existe na app: será criada ao importar.':'Ainda não tem contas na app. Esta será criada ao importar.'}</div><div class="fg">
+    <label class="f">Nome da conta<input id="csvn-n" data-csvn="nome" value="${esc(nw.nome)}" placeholder="ex.: Santander, Revolut"></label>
+    <label class="f">Tipo<select id="csvn-t" data-csvn="tipo">${Object.entries(TCT).map(([k,x])=>`<option value="${k}"${nw.tipo===k?' selected':''}>${x[0]}</option>`).join('')}</select></label>
+    <label class="f">Saldo hoje (€, opcional)<input id="csvn-s" data-csvn="s" inputmode="decimal" value="${esc(nw.s)}" placeholder="ex.: 1250,40"></label></div>
+    <p class="note" style="margin-bottom:0">Com o saldo de hoje, a app acerta o saldo da conta. Num cartão de crédito, o valor em dívida é negativo.</p></div>`:''}`}
+function csvNewAcc(){const nw=csv.nw||{},nome=String(nw.nome||'').trim();if(!nome){toast('Indique o nome da nova conta.');const i=$('#csvn-n');if(i)i.focus();return false}
+  const rs=csvRows().filter(r=>!r.dup),first=rs.reduce((a,r)=>r.d<a?r.d:a,today()),d=new Date(first+'T12:00:00');d.setDate(d.getDate()-1);const d0=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const net=rs.reduce((a,r)=>a+(r.t==='r'?r.v:-r.v),0),sh=nv(nw.s),id='c-'+nid();
+  put(id,{k:'c',nome,tipo:nw.tipo||'ordem',s0:sh!=null?Math.round((sh-net)*100)/100:0,d0});csv.ct=id;csv.newAcc=nome;return true}
+function csvOpts(r,i){const c=cfg(),cur=csv.cats[i]||r.tf||r.c,ctId=csvCt(),A=accs().filter(a=>a.id!==ctId),L=r.t==='r'?c.catsR:c.cats;
   return `${A.length?`<optgroup label="Transferência">${A.map(a=>{const v='__tf:'+a.id;return `<option value="${v}"${cur===v?' selected':''}>${r.t==='r'?'↔ Veio de ':'↔ Para '}${esc(a.nome)}</option>`}).join('')}</optgroup>`:''}${r.t==='d'&&bens().length?`<optgroup label="Investimento num imóvel ou bem">${bens().map(b=>{const v='__bem:'+b.id;return `<option value="${v}"${cur===v?' selected':''}>🏠 ${esc(b.nome)}</option>`}).join('')}</optgroup>`:''}<option value="__skip"${cur==='__skip'?' selected':''}>Não importar</option><optgroup label="Categoria">${L.map(o=>`<option${o===cur?' selected':''}>${esc(o)}</option>`).join('')}</optgroup>`}
 function csvView(){
   const c=cfg(),rs=csvRows(),cs=csv.head.map((h,i)=>({h,i}));
   const sl=(k,l,opt)=>`<label class="f">${l}<select data-csv="${k}" id="csv-${k}">${opt?'<option value="-1">—</option>':''}${cs.map(x=>`<option value="${x.i}"${csv.map[k]===x.i?' selected':''}>${esc(x.h)}</option>`).join('')}</select></label>`;
   const nNew=rs.filter(r=>!r.dup).length;
-  return `${csv.bk?`<p class="small" style="margin:14px 0 0">${ico('bank')} Formato reconhecido: <b>${csv.bk}</b>${csv.map.st>=0?' · só entram os movimentos concluídos':''}${csv.map.fee>=0?' · comissões incluídas no valor':''}${csv.map.sg>=0?' · sinal pela coluna '+esc(csv.head[csv.map.sg]):''}</p>`:''}<div class="fg" style="margin:14px 0">${accSel('csv-ct',csv.ct||accDef(),'Conta do extrato')}${sl('d','Data')}${sl('s','Descrição')}${sl('v','Valor (com sinal)',1)}${sl('de','Débito',1)}${sl('cr','Crédito',1)}<label class="row" style="min-height:44px;font-weight:600"><input type="checkbox" id="csv-inv" style="width:22px;min-height:22px"${csv.inv?' checked':''}>Trocar sinal</label></div>
+  return `${csv.bk?`<p class="small" style="margin:14px 0 0">${ico('bank')} Formato reconhecido: <b>${csv.bk}</b>${csv.map.st>=0?' · só entram os movimentos concluídos':''}${csv.map.fee>=0?' · comissões incluídas no valor':''}${csv.map.sg>=0?' · sinal pela coluna '+esc(csv.head[csv.map.sg]):''}</p>`:''}<div class="fg" style="margin:14px 0">${csvAccHtml()}${sl('d','Data')}${sl('s','Descrição')}${sl('v','Valor (com sinal)',1)}${sl('de','Débito',1)}${sl('cr','Crédito',1)}<label class="row" style="min-height:44px;font-weight:600"><input type="checkbox" id="csv-inv" style="width:22px;min-height:22px"${csv.inv?' checked':''}>Trocar sinal</label></div>
   ${rs.length?`<p><b>${rs.length} movimentos lidos, ${nNew} novos.</b> Confira as categorias:</p><div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Descrição</th><th class="n">Valor</th><th>Categoria</th></tr></thead><tbody>${rs.slice(0,200).map((r,i)=>`<tr${r.dup?' class="muted"':''}><td>${fd(r.d)}</td><td>${esc(r.desc)}${r.dup?' · já existe':''}</td><td class="n ${r.t==='r'?'pos':''}">${r.t==='r'?'+':'−'}${f(r.v)}</td><td><select data-csvc="${i}" id="csvc-${i}" aria-label="Categoria">${csvOpts(r,i)}</select></td></tr>`).join('')}</tbody></table></div>${rs.length>200?'<p class="note">A mostrar 200; os restantes usam a categoria proposta.</p>':''}
   <div class="row" style="margin-top:12px"><button class="pri" data-a="csvgo">Importar ${nNew} movimentos</button><button data-a="csvx">Cancelar</button></div>`:'<p class="neg">Não foi possível ler datas e valores com estas colunas. Ajuste as colunas acima.</p>'}`;
 }
@@ -2096,12 +2115,12 @@ const A={
   irssrc:e=>{const c=cfg();setCfg({irs:{...(c.irs||{}),src:e.dataset.s}})},
   csvx:()=>{csv=null;ef=null;impF=null;impMsg='';impRaw=null;render(true)},
   impgo:()=>{if(impF)readImport(impF)},
-  csvgo:()=>{const rs=csvRows(),by={},ctId=csv.ct||accDef();const nl=learn(rs.map((r,i)=>csv.cats[i]&&!csv.cats[i].startsWith('__')&&csv.cats[i]!==r.c?[r.desc,csv.cats[i]]:null).filter(Boolean));let ntf=0,nb=0;{const RB={...(cfg().regB||{})};let ch=0;rs.forEach((r,i)=>{const v=csv.cats[i];const k=rk(r.desc);if(!k)return;if(v&&v.startsWith('__bem:')){if(RB[k]!==v.slice(6)){RB[k]=v.slice(6);ch++}}else if(v&&RB[k]){delete RB[k];ch++}});if(ch)setCfg({regB:RB})}
+  csvgo:()=>{if(csv.ct==='__new'&&!csvNewAcc())return;const rs=csvRows(),by={},ctId=csvCt();const nl=learn(rs.map((r,i)=>csv.cats[i]&&!csv.cats[i].startsWith('__')&&csv.cats[i]!==r.c?[r.desc,csv.cats[i]]:null).filter(Boolean));let ntf=0,nb=0,npr=0;{const RB={...(cfg().regB||{})};let ch=0;rs.forEach((r,i)=>{const v=csv.cats[i];const k=rk(r.desc);if(!k)return;if(v&&v.startsWith('__bem:')){if(RB[k]!==v.slice(6)){RB[k]=v.slice(6);ch++}}else if(v&&RB[k]){delete RB[k];ch++}});if(ch)setCfg({regB:RB})}
     rs.forEach((r,i)=>{if(r.dup)return;const ch=csv.cats[i]||r.tf||r.c;if(ch==='__skip')return;const k=ym(r.d);let t;
-      if(ch.startsWith('__tf:')){const o=ch.slice(5);if(!docs[o]||!ctId)return;t={id:nid(),t:'x',v:r.v,d:r.d,desc:r.desc,c:'Transferência',de:r.t==='d'?ctId:o,para:r.t==='d'?o:ctId};ntf++}
+      if(ch.startsWith('__tf:')){const o=ch.slice(5);if(!docs[o]||!ctId)return;if(r.pair&&r.pair.ct===o){const L=txOf(r.pair.m),x=L.find(q=>q.id===r.pair.id);if(x){put('m-'+r.pair.m,{k:'m',tx:L.map(q=>q.id===x.id?{id:x.id,t:'x',v:x.v,d:x.d,desc:x.desc,c:'Transferência',de:r.t==='d'?ctId:o,para:r.t==='d'?o:ctId}:q)});npr++;return}}t={id:nid(),t:'x',v:r.v,d:r.d,desc:r.desc,c:'Transferência',de:r.t==='d'?ctId:o,para:r.t==='d'?o:ctId};ntf++}
       else if(ch.startsWith('__bem:')){const id=ch.slice(6);if(!docs[id])return;const cs=cfg().cats;t={id:nid(),t:'d',v:r.v,c:cs.includes(SAVE)?SAVE:r.c,bem:id,d:r.d,desc:r.desc,mb:cfg().membros[0],...(ctId?{ct:ctId}:{})};nb++}
       else t={id:nid(),t:r.t,v:r.v,c:ch,d:r.d,desc:r.desc,mb:cfg().membros[0],...(ctId?{ct:ctId}:{})};(by[k]=by[k]||[]).push(t)});
-    let n=0;for(const k in by){const tx=[...txOf(k),...by[k]].sort((a,b)=>a.d<b.d?1:-1);n+=by[k].length;put('m-'+k,{k:'m',tx})}csv=null;impF=null;impMsg='';render(true);toast(n+' movimentos importados'+(ntf?`, ${ntf} como transferência`:'')+(nb?`, ${nb} como investimento num imóvel ou bem`:'')+'.'+(nl?` A app aprendeu ${nl} ${nl>1?'regras':'regra'} para a próxima vez.`:''))}
+    let n=0;for(const k in by){const tx=[...txOf(k),...by[k]].sort((a,b)=>a.d<b.d?1:-1);n+=by[k].length;put('m-'+k,{k:'m',tx})}const newAcc=csv.newAcc;csv=null;impF=null;impMsg='';render(true);toast(n+(n===1?' movimento importado':' movimentos importados')+(newAcc?` para a nova conta ${newAcc}`:'')+(ntf?`, ${ntf} como transferência`:'')+(nb?`, ${nb} como investimento num imóvel ou bem`:'')+(npr?`. ${npr} ${npr>1?'transferências entre as suas contas já estavam registadas do outro lado e foram juntadas':'transferência entre as suas contas já estava registada do outro lado e foi juntada'}`:'')+'.'+(nl?` A app aprendeu ${nl} ${nl>1?'regras':'regra'} para a próxima vez.`:''))}
 };
 function saveInv(fm,old){const g=n=>fm.elements[n].value;const nome=g('nome').trim();if(!nome){toast('Indique o nome.');return false}const val=nv(g('val'))??0,cap=nv(g('cap'))??val,tipo=g('tipo');
   const i={k:'i',nome,tipo,cap,val,mens:nv(g('mens'))||0,taxa:nv(g('taxa'))??TAXA[tipo],ini:g('ini'),nota:g('nota').trim(),hist:old&&old.hist?old.hist.slice():[]};
@@ -2116,6 +2135,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg').hidden)c
 document.addEventListener('submit',e=>{const fm=e.target;e.preventDefault();if(mode==='load')return;if(fm.id==='askF'){const i=$('#askI');const q=i&&i.value;askGo(q);return}if(fm.id==='dlgF'&&dlgCb){const cb=dlgCb;if(cb(fm)!==false&&dlgCb===cb)closeDlg()}});
 let pT=null;
 document.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.csvn&&csv){csv.nw=csv.nw||{};csv.nw[t.dataset.csvn]=t.value;return}
   if(t.dataset.gq){gq=t.value;const o=$('#gqOut');if(o)o.innerHTML=gqOut();return}
   if(t.dataset.rf){const k=t.dataset.rf,v=nv(t.value),R={...((docs.cfg||{}).ref||{})};if(v==null)delete R[k];else R[k]=v;cfgSoft({ref:R});const o=$('#refOut');if(o)o.innerHTML=refOut();return}
   if(t.dataset.cn&&t.tagName!=='SELECT'){const C=cenCfg(),k=t.dataset.cn,v=nv(t.value);if(v==null)return;const cc={...((docs.cfg||{}).cen||{})};cc[C.t]={...C[C.t],[k]:v};cfgSoft({cen:cc});const o=$('#cenOut');if(o)o.innerHTML=cenOut();return}
@@ -2152,6 +2172,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='tx-ph'&&t.files[0]){shrink(t.files[0]).then(d=>{phPend=d;const f=$('#phf');if(f)f.innerHTML=`<span class="phth"><img src="${d}" alt=""></span><span class="small muted">Fotografia pronta: fica guardada ao gravar</span>${phReadBtn()}`;if(smp&&smpImg)phRead()}).catch(()=>toast('Não foi possível ler a imagem.'));return}
   if(t.dataset.is==='f'){render(true);return}
   if(t.id==='csv-ct'){csv.ct=t.value;render(true);return}
+  if(t.dataset.csvn&&csv){csv.nw=csv.nw||{};csv.nw[t.dataset.csvn]=t.value;return}
   if(t.id==='autorec'){const c=cfg();setCfg({autoRec:t.checked,autoFrom:t.checked?CUR:c.autoFrom});if(t.checked)autoRec();return}
   if(t.id==='jsonf'&&t.files[0]){const r=new FileReader();r.onload=()=>importJSON(String(r.result));r.readAsText(t.files[0]);return}
 });
