@@ -452,7 +452,7 @@ function saveTf(fm,old){const g=n=>fm.elements[n].value,v=num(g('v'));if(!(v>0))
 
 /* ---------- assinaturas ---------- */
 function subs(){const c=cfg(),ign=new Set(c.subIgn||[]),ms=Array.from({length:13},(_,i)=>addM(CUR,i-12)),G={};
-  for(const m of ms)for(const t of txOf(m)){if(t.t!=='d'||t.c===SAVE)continue;const k=rk(t.desc);if(!k||ign.has(k))continue;(G[k]=G[k]||[]).push(t)}
+  for(const m of ms)for(const t of txOf(m)){if(t.t!=='d'||(t.c===SAVE||t.bem))continue;const k=rk(t.desc);if(!k||ign.has(k))continue;(G[k]=G[k]||[]).push(t)}
   const o=[];for(const k in G){const l=G[k].sort((a,b)=>a.d<b.d?-1:1),mm=[...new Set(l.map(t=>ym(t.d)))];
     const last=l[l.length-1],vs=l.map(t=>t.v),mn=Math.min(...vs),mx=Math.max(...vs);
     let per=null;
@@ -986,7 +986,7 @@ function infl(){const ms=months().filter(m=>m<CUR&&txOf(m).length);let n=12;cons
   A=A.filter(has);B=B.filter(has);if(!A.length||!B.length)return null;
   const tot=L=>{const o={};for(const m of L)for(const[k,v]of Object.entries(sums(m).byC))if(k!==SAVE)o[k]=(o[k]||0)+v/L.length;return o},a=tot(A),b=tot(B);
   const cats=Object.keys(a).filter(k=>(b[k]||0)>=20&&a[k]>0).map(k=>({k,a:a[k],b:b[k],p:a[k]/b[k]-1})).sort((x,y)=>y.p-x.p),sa=cats.reduce((s,x)=>s+x.a,0),sb=cats.reduce((s,x)=>s+x.b,0);
-  const grp=L=>{const o={};for(const m of L)for(const t of txOf(m)){if(t.t!=='d'||t.c===SAVE)continue;const k=rk(t.desc);if(!k)continue;(o[k]=o[k]||{n:0,v:0,d:t.desc,c:t.c});o[k].n++;o[k].v+=t.v}return o},ga=grp(A),gb=grp(B);
+  const grp=L=>{const o={};for(const m of L)for(const t of txOf(m)){if(t.t!=='d'||(t.c===SAVE||t.bem))continue;const k=rk(t.desc);if(!k)continue;(o[k]=o[k]||{n:0,v:0,d:t.desc,c:t.c});o[k].n++;o[k].v+=t.v}return o},ga=grp(A),gb=grp(B);
   const same=Object.keys(ga).filter(k=>gb[k]&&ga[k].n>=2&&gb[k].n>=2).map(k=>({d:cleanDesc(ga[k].d),c:ga[k].c,a:ga[k].v/ga[k].n,b:gb[k].v/gb[k].n})).map(x=>({...x,p:x.a/x.b-1})).filter(x=>Math.abs(x.p)>=.02).sort((x,y)=>y.p-x.p);
   return {n,A,B,cats,p:sb?sa/sb-1:0,sa,sb,same}}
 function vInfl(){const I=infl();if(!I||!I.cats.length)return `<section class="card">${emptyBox('up','Ainda sem dados para comparar','Para calcular a sua inflação, a app compara os seus gastos com os mesmos meses do ano anterior. Importe extratos antigos do banco (em Dados) para começar já.','<a href="#dados" class="pri" style="display:inline-flex;align-items:center;padding:0 18px;min-height:44px;border-radius:99px;text-decoration:none">Importar extratos</a>')}</section>`;
@@ -1078,7 +1078,7 @@ function vFind(){return `<section class="card"><label class="f" style="margin:0"
 let ppP='m';
 function vPorPessoa(){const c=cfg(),y=sel.slice(0,4),ms=ppP==='m'?[sel]:ppP==='a'?Array.from({length:12},(_,i)=>`${y}-${pad(i+1)}`):Array.from({length:12},(_,i)=>addM(sel,i-11));
   const tx=ms.flatMap(m=>txOf(m)).filter(t=>t.t!=='x'),P={},who=t=>t.mb||c.membros[0]||'Família';
-  for(const t of tx){const k=who(t);const o=P[k]=P[k]||{d:0,r:0,s:0,byC:{},n:0};if(t.t==='r')o.r+=t.v;else if(t.c===SAVE)o.s+=t.v;else{o.d+=t.v;o.byC[t.c]=(o.byC[t.c]||0)+t.v;o.n++}}
+  for(const t of tx){const k=who(t);const o=P[k]=P[k]||{d:0,r:0,s:0,byC:{},n:0};if(t.t==='r')o.r+=t.v;else if((t.c===SAVE||t.bem))o.s+=t.v;else{o.d+=t.v;o.byC[t.c]=(o.byC[t.c]||0)+t.v;o.n++}}
   const names=[...new Set([...c.membros,...Object.keys(P)])].filter(n=>P[n]),tot=names.reduce((s,n)=>s+P[n].d,0),lbl=ppP==='m'?'em '+mlabel(sel).toLowerCase():ppP==='a'?'em '+y:'nos últimos 12 meses';
   const series=n=>Array.from({length:12},(_,i)=>{const m=addM(sel,i-11);return {m,v:txOf(m).filter(t=>t.t==='d'&&t.c!==SAVE&&who(t)===n).reduce((s,t)=>s+t.v,0)}});
   return `<section class="card"><div class="seg" role="group" aria-label="Período">${[['m',mshort(sel)],['a','Ano '+y],['12','12 meses']].map(([k,l])=>`<button data-a="ppp" data-p="${k}" aria-pressed="${ppP===k}">${esc(l)}</button>`).join('')}</div>
@@ -1120,8 +1120,9 @@ const BG={imo:'Imobiliário',vei:'Veículos',out:'Outros bens'},BUSO={hab:'Habit
 const bT=t=>BT.find(x=>x[0]===t)||BT[BT.length-1];
 const bens=()=>Object.keys(docs).filter(k=>k.startsWith('b-')).sort().map(id=>({id,...docs[id]}));
 const obra=b=>!!(b&&b.obra);
-function obraInfo(b){const T=(b.tr||[]).slice().sort((x,y)=>(x.d||'9')<(y.d||'9')?-1:1),pago=T.filter(t=>t.p).reduce((a,t)=>a+(t.v||0),0),prev=T.filter(t=>!t.p).reduce((a,t)=>a+(t.v||0),0),tot=b.comp||pago+prev,falta=Math.max(0,tot-pago),semd=Math.max(0,falta-prev);
-  const nx=T.find(t=>!t.p);return {T,pago,prev,tot,falta,semd,nx,pc:tot?pago/tot:0}}
+function bemTx(id){const o=[];for(const m of months())for(const t of txOf(m))if(t.bem===id&&t.t==='d')o.push(t);return o.sort((a,b)=>a.d<b.d?1:-1)}
+function obraInfo(b){const T=(b.tr||[]).slice().sort((x,y)=>(x.d||'9')<(y.d||'9')?-1:1),MV=bemTx(b.id),mv=MV.reduce((a,t)=>a+t.v,0),pt=T.filter(t=>t.p).reduce((a,t)=>a+(t.v||0),0),pago=pt+mv,prev=T.filter(t=>!t.p).reduce((a,t)=>a+(t.v||0),0),tot=b.comp||pago+prev,falta=Math.max(0,tot-pago),semd=Math.max(0,falta-prev);
+  const nx=T.find(t=>!t.p);return {T,MV,mv,pt,pago,prev,tot,falta,semd,nx,pc:tot?pago/tot:0}}
 const bVal=b=>obra(b)?(b.val||obraInfo(b).pago):(b.val||0);
 function bensTot(){const B=bens(),g={imo:0,vei:0,out:0},seen=new Set();let d=0,v=0,r=0,rv=0,of=0;for(const b of B){const bv=bVal(b);if(obra(b))of+=obraInfo(b).falta;g[bT(b.tipo)[3]]+=bv;v+=bv;if(b.uso==='arr'&&b.renda){r+=b.renda;rv+=b.val||0}if(b.deb&&docs[b.deb]&&!seen.has(b.deb)){seen.add(b.deb);d+=docs[b.deb].saldo||0}}return {v,g,d,r,rv,of,n:B.length}}
 const trRow=t=>`<div class="trow" style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:6px;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--sep)"><input type="date" class="trd" value="${t.d||''}" aria-label="Data"><input class="trv" inputmode="decimal" value="${ns(t.v)}" placeholder="Valor €" aria-label="Valor"><div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center"><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="trp"${t.p?' checked':''} style="width:auto;min-height:0">Já paga</label><button type="button" class="lnk" data-a="trdel">Apagar</button></div></div>`;
@@ -1153,11 +1154,13 @@ function obraHtml(b){const o=obraInfo(b),td=today(),dv=b.deb&&docs[b.deb]?docs[b
    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px" class="small"><div><span class="muted">Já pago</span><b style="display:block">${f0(o.pago)}</b></div><div><span class="muted">Falta</span><b style="display:block" class="${o.falta?'neg':''}">${f0(o.falta)}</b></div><div><span class="muted">Total</span><b style="display:block">${f0(o.tot)}</b></div></div>
    ${o.T.filter(t=>!t.p).length||o.semd?`<div class="small" style="margin-top:12px;font-weight:600">Tranches que faltam</div>${o.T.filter(t=>!t.p).map(t=>{const late=t.d&&t.d<td,dd=t.d?daysTo(t.d):null;return `<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--sep)" class="small"><span style="flex:1;min-width:0">${t.d?fd(t.d):'Sem data'}${late?' <b class="neg">· em atraso</b>':dd!=null&&dd<=60?` · daqui a ${dd} dias`:''}</span><b style="white-space:nowrap">${f0(t.v)}</b></div>`}).join('')}${o.semd?`<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--sep)" class="small muted"><span style="flex:1;min-width:0">Sem data (para chegar ao preço total)</span><b style="white-space:nowrap">${f0(o.semd)}</b></div>`:''}${o.nx&&o.nx.d&&o.nx.d>=td?(()=>{const nm=mdiff(CUR,o.nx.d.slice(0,7))+(+o.nx.d.slice(8)>=+td.slice(8)?1:0);return `<p class="small" style="margin:8px 0 0">${nm>=2?`Para a próxima tranche precisa de juntar <b>${f0(o.nx.v/nm)}/mês</b> durante ${nm} meses.`:`Tenha <b>${f0(o.nx.v)}</b> disponíveis até ${fd(o.nx.d)}.`}</p>`})():''}`:'<p class="small pos" style="margin:10px 0 0">Todas as tranches estão pagas.</p>'}
    ${o.T.some(t=>t.p)?`<details style="margin-top:8px"><summary class="small">Tranches pagas (${o.T.filter(t=>t.p).length})</summary>${o.T.filter(t=>t.p).map(t=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--sep)" class="small"><span style="flex:1;min-width:0">${t.d?fd(t.d):'—'}</span><span>${f0(t.v)}</span></div>`).join('')}</details>`:''}
+   ${o.MV.length?`<details style="margin-top:8px"><summary class="small">Movimentos ligados a esta casa (${o.MV.length}) · ${f0(o.mv)}</summary>${o.MV.slice(0,30).map(t=>`<button class="lnk" data-a="edtx" data-id="${t.id}" data-m="${ym(t.d)}" style="display:flex;width:100%;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--sep);color:inherit;text-align:left" ><span class="small" style="flex:1;min-width:0">${fd(t.d)} · ${esc(t.desc||t.c)}</span><span class="small" style="white-space:nowrap">${f0(t.v)}</span></button>`).join('')}${o.MV.length>30?'<p class="small muted">…</p>':''}</details>`:`<p class="small muted" style="margin:8px 0 0">Para somar aqui materiais, mão de obra e licenças, escolha "${esc(b.nome)}" em "Investimento num imóvel ou bem" ao registar ou importar o movimento.</p>`}
+   ${o.pt&&o.mv?`<p class="small muted" style="margin:6px 0 0">Já pago = tranches ${f0(o.pt)} + movimentos ${f0(o.mv)}.</p>`:''}
    ${dv?`<p class="small muted" style="margin:8px 0 0">Crédito associado: ${f0(dv)} em dívida.</p>`:''}<p class="note" style="margin-top:6px">No património conta ${b.val?'o valor estimado que indicou':'o que já pagou'}: ${f0(bVal(b))}.</p></div>`}
 const mdiff=(a,b)=>(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5,7)-+a.slice(5,7));
 function bensHtml(){const B=bens(),T=bensTot();
   const grp=Object.keys(BG).map(k=>{const L=B.filter(b=>bT(b.tipo)[3]===k&&!obra(b));if(!L.length)return '';return `<h3 class="small muted" style="margin:14px 0 4px;font-weight:600">${BG[k]} · ${f0(T.g[k])}</h3><div class="list">${L.map(b=>{const t=bT(b.tipo),dv=b.deb&&docs[b.deb]?docs[b.deb].saldo||0:0,s=[esc(b.uso?BUSO[b.uso]:t[1])];
-    if(b.uso==='arr'&&b.renda)s.push(`renda ${f0(b.renda)}/mês`);if(dv)s.push(`crédito ${f0(dv)} · líquido ${f0((b.val||0)-dv)}`);if(b.comp&&b.val)s.push(`${b.val>=b.comp?'+':'−'}${f0(Math.abs(b.val-b.comp))} desde a compra`);
+    if(b.uso==='arr'&&b.renda)s.push(`renda ${f0(b.renda)}/mês`);{const mv=bemTx(b.id).reduce((a,t)=>a+t.v,0);if(mv)s.push(`investido ${f0(mv)} em movimentos`)}if(dv)s.push(`crédito ${f0(dv)} · líquido ${f0((b.val||0)-dv)}`);if(b.comp&&b.val)s.push(`${b.val>=b.comp?'+':'−'}${f0(Math.abs(b.val-b.comp))} desde a compra`);
     return lstIt({a:'bned',id:b.id,i:{k:t[2],c:COL[k==='imo'?0:k==='vei'?1:3]},t:b.nome,s:s.join(' · '),v:f0(b.val||0)})}).join('')}</div>`}).join('')+B.filter(obra).map(obraHtml).join('');
   return `<section class="card"><div class="ch"><h2>Bens</h2><button class="lnk" data-a="bnnew">${ico('plus')} Novo bem</button></div>
    ${B.length?grp+(T.r?`<p class="small" style="margin:12px 0 0">Rendas: <b>${f0(T.r)}/mês</b> (${f0(T.r*12)}/ano)${T.rv?` · rendimento bruto de ${pct(T.r*12/T.rv)} por ano sobre o valor dos imóveis arrendados`:''}</p>`:''):`<p class="small muted" style="margin:0">Registe as casas, terrenos, garagens, carros e outros bens com o valor estimado. Pode ligar cada um ao crédito correspondente para ver quanto já é seu.</p><div class="row" style="margin-top:12px"><button class="pri" data-a="bnnew">Adicionar um bem</button></div>`}
@@ -1279,7 +1282,7 @@ function setCfg(p){put('cfg',{...(docs.cfg||{}),k:'cfg',...p})}
 const txOf=k=>(docs['m-'+k]&&docs['m-'+k].tx)||[];
 const months=()=>Object.keys(docs).filter(k=>k.startsWith('m-')).map(k=>k.slice(2)).sort();
 const items=p=>Object.entries(docs).filter(([k])=>k.startsWith(p)).map(([id,v])=>({...v,id}));
-function sums(k){let r=0,d=0,s=0;const byC={};for(const t of txOf(k)){if(t.t==='x')continue;if(t.t==='r')r+=t.v;else if(t.c===SAVE)s+=t.v;else{d+=t.v;byC[t.c]=(byC[t.c]||0)+t.v}}return {r,d,s,byC}}
+function sums(k){let r=0,d=0,s=0;const byC={};for(const t of txOf(k)){if(t.t==='x')continue;if(t.t==='r')r+=t.v;else if((t.c===SAVE||t.bem))s+=t.v;else{d+=t.v;byC[t.c]=(byC[t.c]||0)+t.v}}return {r,d,s,byC}}
 const CUR=ym(today());
 function avg(n=3){const ms=months().filter(m=>m<=CUR&&txOf(m).length).slice(-n);let r=0,d=0;const byC={};for(const m of ms){const s=sums(m);r+=s.r;d+=s.d;for(const c in s.byC)byC[c]=(byC[c]||0)+s.byC[c]}const k=ms.length||1;for(const c in byC)byC[c]/=k;return {r:r/k,d:d/k,n:ms.length,byC}}
 const invTot=()=>items('i-').reduce((a,i)=>({cap:a.cap+(i.cap||0),val:a.val+(i.val||0),m:a.m+(i.mens||0)}),{cap:0,val:0,m:0});
@@ -1334,6 +1337,7 @@ function txForm(t){
    <label class="f">Quem<select id="tx-m" name="mb">${opts(c.membros,t?t.mb:c.membros[0])}</select></label>
    ${accSel('tx-ct',t?t.ct:(lastCt||accDef()))}
    <label class="f">Projeto<input id="tx-pj" name="pj" list="pjl" autocomplete="off" value="${esc(t&&t.pj||'')}" placeholder="opcional"><datalist id="pjl">${pjNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label>
+   ${bens().length?`<label class="f" style="grid-column:1/-1">Investimento num imóvel ou bem<select id="tx-b" name="bem"><option value="">Não, é uma despesa normal</option>${bens().sort((a,b)=>obra(b)-obra(a)).map(b=>`<option value="${b.id}"${t&&t.bem===b.id?' selected':''}>${esc(b.nome)}${obra(b)?' (em construção)':''}</option>`).join('')}</select></label>`:''}
    <label class="f">Garantia<select id="tx-g" name="gar"><option value="0">Sem garantia</option>${[1,2,3,5].map(n=>`<option value="${n}"${t&&+t.gar===n?' selected':''}>${n} ${n>1?'anos':'ano'}</option>`).join('')}</select></label>
   </div>
   ${(phPend=null,phField(t))}
@@ -1346,7 +1350,7 @@ function readTx(fm,old){
   if(!(v>0)){toast('Indique um valor maior que zero.');return null}
   if(!/^\d{4}-\d\d-\d\d$/.test(g('d'))){toast('Indique a data.');return null}
   const ck=fm.querySelector('input[name=c]:checked');if(!ck){toast('Escolha a categoria.');return null}
-  return {id:old?old.id:nid(),t:fm.querySelector('input[name=t]:checked').value,v:Math.round(v*100)/100,c:ck.value,d:g('d'),desc:g('desc').trim(),mb:g('mb'),...(old&&old.rec?{rec:old.rec}:{}),...(old&&old.fat?{fat:old.fat}:{}),...(g('tx-ct')?{ct:g('tx-ct')}:{}),...(+g('gar')?{gar:+g('gar')}:{}),...(g('pj').trim()?{pj:g('pj').trim().slice(0,60)}:{})};
+  return {id:old?old.id:nid(),t:fm.querySelector('input[name=t]:checked').value,v:Math.round(v*100)/100,c:ck.value,d:g('d'),desc:g('desc').trim(),mb:g('mb'),...(old&&old.rec?{rec:old.rec}:{}),...(old&&old.fat?{fat:old.fat}:{}),...(g('tx-ct')?{ct:g('tx-ct')}:{}),...(+g('gar')?{gar:+g('gar')}:{}),...(g('pj').trim()?{pj:g('pj').trim().slice(0,60)}:{}),...(g('bem')&&fm.querySelector('input[name=t]:checked').value==='d'?{bem:g('bem')}:{})};
 }
 const txRow=t=>{if(t.t==='x'){const a=docs[t.de],b=docs[t.para];return `<button class="it" data-a="edtf" data-id="${t.id}" data-m="${ym(t.d)}">${icb({k:'repeat',c:COL[7]})}<span><span class="t" style="display:block">${esc(t.desc||'Transferência')}</span><span class="s" style="display:block">${esc(a?a.nome:'?')} → ${esc(b?b.nome:'?')}</span></span><span class="v muted">${f(t.v)}</span></button>`}const o=catI(t.c);return `<button class="it" data-a="edtx" data-id="${t.id}" data-m="${ym(t.d)}">${icb(o)}<span><span class="t" style="display:block">${docs['p-'+t.id]?`<span class="muted" title="Com fotografia da fatura">${ico('clip','width:15px;height:15px;vertical-align:-2px;margin-right:4px')}</span>`:''}${esc(t.desc||t.c)}</span><span class="s" style="display:block">${esc(t.c)}${t.mb&&cfg().membros.length>1?' · '+esc(t.mb):''}${t.rec?' · fixo':''}${t.gar?' · garantia':''}${t.pj?' · '+esc(t.pj):''}${t.ct&&docs[t.ct]&&accs().length>1?' · '+esc(docs[t.ct].nome):''}</span></span><span class="v ${t.t==='r'?'pos':''}">${t.t==='r'?'+':'−'}${f(t.v)}</span></button>`};
 
@@ -1898,11 +1902,11 @@ function csvRows(){
     if(t==='d')for(const[re,k]of KW)if(re.test(desc)&&c.cats.includes(k)){cat=k;break}
     {const rc=ruleCat(desc,t);if(rc)cat=rc}
     if(!(t==='r'?c.catsR:c.cats).includes(cat)){const l=t==='r'?c.catsR:c.cats;cat=l.find(x=>/outro/i.test(x))||l[0]}
-    let tf=null;if(CARDP.test(nrm(desc))){if(isCard&&t==='r')tf='__skip';else if(!isCard&&t==='d'&&cards.length)tf='__tf:'+(cards.find(a=>nrm(desc).includes(nrm(a.nome).split(' ').pop()))||cards[0]).id}
+    let tf=null;{const rb=t==='d'&&(c.regB||{})[rk(desc)];if(rb&&docs[rb])tf='__bem:'+rb}if(!tf&&CARDP.test(nrm(desc))){if(isCard&&t==='r')tf='__skip';else if(!isCard&&t==='d'&&cards.length)tf='__tf:'+(cards.find(a=>nrm(desc).includes(nrm(a.nome).split(' ').pop()))||cards[0]).id}
     return {d:dt,desc,t,v:av,c:cat,tf,dup:seen.has(dt+'|'+av+'|'+desc)||(t==='d'&&fats.some(x=>Math.abs(x.v-av)<.005&&Math.abs(dn(x.d)-dn(dt))<=3))}}).filter(Boolean);
 }
 function csvOpts(r,i){const c=cfg(),cur=csv.cats[i]||r.tf||r.c,ctId=csv.ct||accDef(),A=accs().filter(a=>a.id!==ctId),L=r.t==='r'?c.catsR:c.cats;
-  return `${A.length?`<optgroup label="Transferência">${A.map(a=>{const v='__tf:'+a.id;return `<option value="${v}"${cur===v?' selected':''}>${r.t==='r'?'↔ Veio de ':'↔ Para '}${esc(a.nome)}</option>`}).join('')}</optgroup>`:''}<option value="__skip"${cur==='__skip'?' selected':''}>Não importar</option><optgroup label="Categoria">${L.map(o=>`<option${o===cur?' selected':''}>${esc(o)}</option>`).join('')}</optgroup>`}
+  return `${A.length?`<optgroup label="Transferência">${A.map(a=>{const v='__tf:'+a.id;return `<option value="${v}"${cur===v?' selected':''}>${r.t==='r'?'↔ Veio de ':'↔ Para '}${esc(a.nome)}</option>`}).join('')}</optgroup>`:''}${r.t==='d'&&bens().length?`<optgroup label="Investimento num imóvel ou bem">${bens().map(b=>{const v='__bem:'+b.id;return `<option value="${v}"${cur===v?' selected':''}>🏠 ${esc(b.nome)}</option>`}).join('')}</optgroup>`:''}<option value="__skip"${cur==='__skip'?' selected':''}>Não importar</option><optgroup label="Categoria">${L.map(o=>`<option${o===cur?' selected':''}>${esc(o)}</option>`).join('')}</optgroup>`}
 function csvView(){
   const c=cfg(),rs=csvRows(),cs=csv.head.map((h,i)=>({h,i}));
   const sl=(k,l,opt)=>`<label class="f">${l}<select data-csv="${k}" id="csv-${k}">${opt?'<option value="-1">—</option>':''}${cs.map(x=>`<option value="${x.i}"${csv.map[k]===x.i?' selected':''}>${esc(x.h)}</option>`).join('')}</select></label>`;
@@ -2059,11 +2063,12 @@ const A={
   irssrc:e=>{const c=cfg();setCfg({irs:{...(c.irs||{}),src:e.dataset.s}})},
   csvx:()=>{csv=null;ef=null;impF=null;impMsg='';impRaw=null;render(true)},
   impgo:()=>{if(impF)readImport(impF)},
-  csvgo:()=>{const rs=csvRows(),by={},ctId=csv.ct||accDef();const nl=learn(rs.map((r,i)=>csv.cats[i]&&!csv.cats[i].startsWith('__')&&csv.cats[i]!==r.c?[r.desc,csv.cats[i]]:null).filter(Boolean));let ntf=0;
+  csvgo:()=>{const rs=csvRows(),by={},ctId=csv.ct||accDef();const nl=learn(rs.map((r,i)=>csv.cats[i]&&!csv.cats[i].startsWith('__')&&csv.cats[i]!==r.c?[r.desc,csv.cats[i]]:null).filter(Boolean));let ntf=0,nb=0;{const RB={...(cfg().regB||{})};let ch=0;rs.forEach((r,i)=>{const v=csv.cats[i];const k=rk(r.desc);if(!k)return;if(v&&v.startsWith('__bem:')){if(RB[k]!==v.slice(6)){RB[k]=v.slice(6);ch++}}else if(v&&RB[k]){delete RB[k];ch++}});if(ch)setCfg({regB:RB})}
     rs.forEach((r,i)=>{if(r.dup)return;const ch=csv.cats[i]||r.tf||r.c;if(ch==='__skip')return;const k=ym(r.d);let t;
       if(ch.startsWith('__tf:')){const o=ch.slice(5);if(!docs[o]||!ctId)return;t={id:nid(),t:'x',v:r.v,d:r.d,desc:r.desc,c:'Transferência',de:r.t==='d'?ctId:o,para:r.t==='d'?o:ctId};ntf++}
+      else if(ch.startsWith('__bem:')){const id=ch.slice(6);if(!docs[id])return;const cs=cfg().cats;t={id:nid(),t:'d',v:r.v,c:cs.includes(SAVE)?SAVE:r.c,bem:id,d:r.d,desc:r.desc,mb:cfg().membros[0],...(ctId?{ct:ctId}:{})};nb++}
       else t={id:nid(),t:r.t,v:r.v,c:ch,d:r.d,desc:r.desc,mb:cfg().membros[0],...(ctId?{ct:ctId}:{})};(by[k]=by[k]||[]).push(t)});
-    let n=0;for(const k in by){const tx=[...txOf(k),...by[k]].sort((a,b)=>a.d<b.d?1:-1);n+=by[k].length;put('m-'+k,{k:'m',tx})}csv=null;impF=null;impMsg='';render(true);toast(n+' movimentos importados'+(ntf?`, ${ntf} como transferência`:'')+'.'+(nl?` A app aprendeu ${nl} ${nl>1?'regras':'regra'} para a próxima vez.`:''))}
+    let n=0;for(const k in by){const tx=[...txOf(k),...by[k]].sort((a,b)=>a.d<b.d?1:-1);n+=by[k].length;put('m-'+k,{k:'m',tx})}csv=null;impF=null;impMsg='';render(true);toast(n+' movimentos importados'+(ntf?`, ${ntf} como transferência`:'')+(nb?`, ${nb} como investimento num imóvel ou bem`:'')+'.'+(nl?` A app aprendeu ${nl} ${nl>1?'regras':'regra'} para a próxima vez.`:''))}
 };
 function saveInv(fm,old){const g=n=>fm.elements[n].value;const nome=g('nome').trim();if(!nome){toast('Indique o nome.');return false}const val=nv(g('val'))??0,cap=nv(g('cap'))??val,tipo=g('tipo');
   const i={k:'i',nome,tipo,cap,val,mens:nv(g('mens'))||0,taxa:nv(g('taxa'))??TAXA[tipo],ini:g('ini'),nota:g('nota').trim(),hist:old&&old.hist?old.hist.slice():[]};
@@ -2094,6 +2099,7 @@ document.addEventListener('input',e=>{const t=e.target;
 });
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='bn-t'||t.id==='bn-u'||t.id==='bn-ob'){bnSync();return}
+  if(t.id==='tx-b'&&t.value){const r=[...document.querySelectorAll('#dlgF input[name=c]')].find(x=>x.value===SAVE);if(r){r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}))}}
   if(t.dataset.hm){const h=homeOrder();if(t.checked)h.off.delete(t.dataset.hm);else h.off.add(t.dataset.hm);homeSet({off:[...h.off]});return}
   if(t.dataset.rfc){cfgSoft({ref:{...((docs.cfg||{}).ref||{}),[t.dataset.rfc]:t.checked}});const o=$('#refOut');if(o)o.innerHTML=refOut();return}
   if(t.dataset.cn&&t.tagName==='SELECT'){const C=cenCfg(),cc={...((docs.cfg||{}).cen||{})};cc[C.t]={...C[C.t],[t.dataset.cn]:t.value};cfgSoft({cen:cc});const o=$('#cenOut');if(o)o.innerHTML=cenOut();return}
