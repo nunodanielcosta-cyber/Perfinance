@@ -55,6 +55,9 @@ A app abre em ecrã inteiro, com o ícone próprio, como uma app normal. No Andr
 | **Carros e Cabeleireiro** | Novas categorias Carros (oficina, pneus, inspeção, IUC) e Cabeleireiro e beleza, com reconhecimento automático, e ícones redesenhados e centrados. |
 | **Jogos e consolas** | Categoria para a coleção de videojogos e consolas (GameStop, CeX, Steam, eShop, PlayStation Store…), reconhecida automaticamente. |
 | **Design no iPhone** | Topo mais limpo, cartões e destaque mais compactos, filtros em linhas próprias, orçamento com nomes legíveis, valores com separador de milhares e o € junto ao valor. |
+| **Obra por especialidade** | Compras da obra classificadas por fase e especialidade (grosso, eletricidade, canalização, acabamentos…), com sugestão automática, orçamento por especialidade e custo por m². |
+| **Coleção** | Jogos, consolas e acessórios com preço pago, valor atual, plataforma, estado e fotografia; o total entra no património. |
+| **Ano em revista** | Destaques do ano: mês mais caro e mais leve, maior despesa, loja mais frequente, o que subiu, dias sem gastar, subscrições e investimento nas obras. |
 | **Contas na importação** | Ao importar, escolhe-se a conta do extrato ou cria-se uma nova (sugerida pelo banco reconhecido), com saldo de hoje opcional; movimentos repetidos são ignorados e as transferências entre as suas contas juntam-se numa só. |
 | **Aprender categorias** | Propõe categorias para os movimentos em "Outros" com base nos que já categorizou (mesma descrição ou mesma loja), aplica-as na importação e, ao corrigir um movimento, oferece mudar todos os iguais. |
 | **Google Drive no iPhone/iPad** | Entrada pela página da Google (sem janela à parte), janela de escolha ajustada ao ecrã com botão para fechar, e alternativas: criar o ficheiro no Meu Drive ou ligar por link. |
