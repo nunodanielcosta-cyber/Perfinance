@@ -53,6 +53,7 @@ A app abre em ecrã inteiro, com o ícone próprio, como uma app normal. No Andr
 | **Duplicações do cartão** | Deteta pagamentos do cartão já registados como despesa (por exemplo, de importações antigas), avisa e passa-os a transferência com um toque. |
 | **Contas na importação** | Ao importar, escolhe-se a conta do extrato ou cria-se uma nova (sugerida pelo banco reconhecido), com saldo de hoje opcional; movimentos repetidos são ignorados e as transferências entre as suas contas juntam-se numa só. |
 | **Aprender categorias** | Propõe categorias para os movimentos em "Outros" com base nos que já categorizou (mesma descrição ou mesma loja), aplica-as na importação e, ao corrigir um movimento, oferece mudar todos os iguais. |
+| **Google Drive no iPhone/iPad** | Entrada pela página da Google (sem janela à parte), janela de escolha ajustada ao ecrã com botão para fechar, e alternativas: criar o ficheiro no Meu Drive ou ligar por link. |
 | **Bens** | Casas, terrenos, garagens, lojas, carros, ouro, arte e participações em empresas, com valor estimado, crédito associado e rendas; quadro "Tudo o que tem" com o património total. |
 | **Imóveis em construção** | Preço total, tranches pagas e por pagar com datas previstas, progresso, avisos e lembretes no calendário; aparece em Investimentos e no Património. |
 | **Movimentos ligados a um bem** | Cada despesa (registada ou importada) pode ser marcada como investimento num imóvel ou bem; soma no custo da obra, não conta como despesa do mês, e a importação aprende para os extratos seguintes. |
