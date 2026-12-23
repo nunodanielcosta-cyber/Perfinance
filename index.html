@@ -374,7 +374,10 @@ function gdAuthRedirect(act){const s=nid()+nid();jset('financas-gd-st',{s,h:loca
   const u='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:gd.cid,redirect_uri:GDRU(),response_type:'token',scope:GDS,include_granted_scopes:'true',state:s,...(gd.mail?{login_hint:gd.mail}:{})});location.href=u}
 const gdSave=()=>jset(GDK,{cid:gd.cid,key:gd.key,fid:gd.fid,fname:gd.fname,ver:gd.ver,last:gd.last,mail:gd.mail,rd:gd.rd});
 const J=x=>JSON.stringify(x);
-function m3arr(b,l,r){const M=a=>new Map((a||[]).map(x=>[x.id,x])),B=M(b),L=M(l),R=M(r),o=[];for(const id of new Set([...L.keys(),...R.keys(),...B.keys()])){const v=pick3(B.get(id),L.get(id),R.get(id));if(v!==undefined)o.push(v)}return o}
+const txSig=x=>x&&x.d&&x.v!=null?[x.t,x.d,Math.round(x.v*100),String(x.desc||'').toLowerCase().replace(/\s+/g,' ').trim(),x.ct||'',x.de||'',x.para||''].join('|'):null;
+function m3arr(b,l,r){const M=a=>new Map((a||[]).map(x=>[x.id,x])),B=M(b),L=M(l),R=M(r),o=[];for(const id of new Set([...L.keys(),...R.keys(),...B.keys()])){const v=pick3(B.get(id),L.get(id),R.get(id));if(v!==undefined)o.push(v)}
+  const rNew=new Map();for(const[id,x]of R)if(!B.has(id)&&!L.has(id)){const s=txSig(x);if(s)rNew.set(s,(rNew.get(s)||0)+1)}
+  if(!rNew.size)return o;return o.filter(x=>{if(B.has(x.id)||R.has(x.id)||!L.has(x.id))return true;const s=txSig(x),c=s&&rNew.get(s);if(c){rNew.set(s,c-1);return false}return true})}
 function pick3(b,l,r){const jb=J(b),jl=J(l),jr=J(r);if(jl===jr||jr===jb)return l;if(jl===jb)return r;return l===undefined?r:l}
 function merge3(b,l,r){const o={};for(const id of new Set([...Object.keys(b),...Object.keys(l),...Object.keys(r)])){const B=b[id],L=l[id],R=r[id],jb=J(B),jl=J(L),jr=J(R);let v;
   if(jl===jr||jr===jb)v=L;else if(jl===jb)v=R;
@@ -409,10 +412,10 @@ async function gdSync(){if(!WEB||mode!=='local'||!gd.fid)return;if(gdBusy){gdAga
     if(String(meta.version)===String(gd.ver)&&jget(GDB))remote=base;
     else{const t=await(await gdApi(`${DRV}/${gd.fid}?alt=media&supportsAllDrives=true`)).text();let o={};try{o=t.trim()?JSON.parse(t):{}}catch(e){throw new Error('O ficheiro do Drive não é uma cópia desta app.')}
       if(o.docs&&typeof o.docs!=='object')throw new Error('O ficheiro do Drive não é uma cópia desta app.');remote={};for(const k in (o.docs||{}))if(okId(k)&&o.docs[k]&&typeof o.docs[k]==='object')remote[k]=o.docs[k]}
-    const merged=merge3(base,snap,remote);let ver=meta.version;
+    const force=!!jget('financas-gd-force'),merged=force?snap:merge3(base,snap,remote);let ver=meta.version;
     if(J(merged)!==J(remote)){const r=await(await gdApi(`${UPL}/${gd.fid}?uploadType=media&supportsAllDrives=true&fields=version`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:payload(merged)})).json();ver=r.version}
     const now=J(docs)===J(snap)?merged:merge3(snap,docs,merged),changed=J(now)!==J(docs);
-    jset(GDB,merged);gd.ver=ver;gd.fname=meta.name||gd.fname;gd.last=Date.now();gdSave();
+    if(force)jset('financas-gd-force',null);jset(GDB,merged);gd.ver=ver;gd.fname=meta.name||gd.fname;gd.last=Date.now();gdSave();
     if(changed){docs=now;lsSet();render(true)}
     if(J(now)!==J(merged))gdAgain=true;
     gdSt='ok';gdErr='';
@@ -1120,7 +1123,7 @@ async function bkAuto(force){if(mode==='load')return;const ks=Object.keys(docs).
 async function bkRestore(d){const L=await bkAll(),s=L.find(x=>x.d===d);if(!s){toast('Cópia não encontrada.');return}
   const keep=Object.keys(docs).filter(k=>k.startsWith('p-')),old={...docs};DV++;
   if(mode==='conta'){const M=space==='fam'?famDocs:privDocs;for(const k of Object.keys(docs))if(!keep.includes(k)&&!(k in s.docs)){delete docs[k];delete M[k];persist(k)}for(const k in s.docs){docs[k]=s.docs[k];M[k]=s.docs[k];persist(k)}}
-  else{const n={};for(const k of keep)n[k]=docs[k];docs={...n,...s.docs};lsSet();gdDirty()}
+  else{const n={};for(const k of keep)n[k]=docs[k];docs={...n,...s.docs};lsSet();if(gd.fid)jset('financas-gd-force',1);gdDirty()}
   closeDlg();render(true);toast(`Dados repostos como estavam a ${fd(d)}.`)}
 function bkDue(){const b=bkInfo();if(!b.ev)return 0;const solo=mode!=='conta'&&!(WEB&&gd.fid);if(!solo&&!b.force)return 0;if(!Object.keys(docs).length)return 0;const last=b.last||'';if(!last)return 99;const n=dn(today())-dn(last);return n>=b.ev?n:0}
 function bkCard(){const b=bkInfo(),solo=mode!=='conta'&&!(WEB&&gd.fid);if(bkList===null){bkList=[];bkAll().then(L=>{bkList=L;const el=$('#bkL');if(el)el.innerHTML=bkLHtml()})}
@@ -1230,6 +1233,34 @@ function catSugDlg(){const S=catSuggest(),c=cfg();if(!S.length){toast('Não enco
     learn(S.filter((x,i)=>{const cb=fm.querySelector(`.cs-on[data-i="${i}"]`);return cb&&cb.checked}).map(x=>[x.t.desc,ch[x.m][x.t.id]]));
     render(true);toast(n+(n===1?' movimento categorizado.':' movimentos categorizados.'),n?()=>{for(const m in prev)put('m-'+m,{k:'m',tx:prev[m]});render(true)}:null)})}
 function sameDesc(n){const k=rk(n.desc||''),o=[];if(!k)return o;for(const m of months())for(const t of txOf(m))if(t.id!==n.id&&t.t===n.t&&!t.bem&&t.c!==n.c&&rk(t.desc||'')===k)o.push({m,t});return o}
+
+/* ---------- movimentos duplicados ---------- */
+function dupGroups(){const all=[];for(const m of months())for(const t of txOf(m))all.push({m,t});
+  const key=x=>[x.t.t,Math.round(x.t.v*100),x.t.t==='x'?(x.t.de||'')+'>'+(x.t.para||''):''].join('|');
+  const score=t=>(isOut(t.c)?0:2)+(docs['p-'+t.id]?3:0)+(t.bem?2:0)+(t.ct?1:0)+(t.pj?1:0)+(t.rec?1:0)+(t.gar?1:0)+(t.fat?1:0);
+  const by={};for(const x of all)(by[key(x)]=by[key(x)]||[]).push(x);const G=[],used=new Set();
+  for(const k in by){const L=by[k].sort((a,b)=>a.t.d<b.t.d?-1:1);if(L.length<2)continue;
+    for(let i=0;i<L.length;i++){const a=L[i];if(used.has(a.t.id))continue;const g=[a],da=nrm(cleanDesc(a.t.desc||'')),ra=rk(cleanDesc(a.t.desc||''));let exact=true;
+      for(let j=i+1;j<L.length;j++){const b=L[j];if(used.has(b.t.id))continue;const dd=dn(b.t.d)-dn(a.t.d);if(dd>1)break;
+        const db=nrm(cleanDesc(b.t.desc||'')),same=db===da,sim=same||(ra&&rk(cleanDesc(b.t.desc||''))===ra)||(!da&&!db);if(!sim)continue;
+        if(a.t.ct&&b.t.ct&&a.t.ct!==b.t.ct)continue;if(!(same&&dd===0))exact=false;g.push(b)}
+      if(g.length>1){g.forEach(x=>used.add(x.t.id));g.sort((x,y)=>score(y.t)-score(x.t));G.push({g,exact})}}}
+  return G.sort((a,b)=>a.g[0].t.d<b.g[0].t.d?1:-1)}
+function dupCard(){const G=dupGroups(),n=G.reduce((a,x)=>a+x.g.length-1,0);
+  return `<section class="card"><div class="row" style="flex-wrap:nowrap;align-items:flex-start">${icb({k:'list',c:COL[7]})}<div style="flex:1;min-width:0"><h2 style="margin-bottom:6px">Movimentos duplicados</h2>
+   <p class="small muted" style="margin:0 0 12px">${n?`Encontrei <b>${n}</b> ${n>1?'movimentos que parecem repetidos':'movimento que parece repetido'} (mesmo valor, mesma data ou dia seguinte e descrição igual ou parecida).`:'Não encontrei movimentos repetidos.'}</p>
+   ${n?`<button class="pri" data-a="dupdlg">Rever e apagar</button>`:''}</div></div></section>`}
+function dupDlg(){const G=dupGroups();if(!G.length){toast('Não encontrei movimentos repetidos.');return}
+  const row=(x,keep,gi,j,chk)=>{const t=x.t,a=t.ct&&docs[t.ct];return `<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--sep)">${keep?`<span style="width:22px;flex:none;text-align:center" class="pos" title="Fica">✓</span>`:`<input type="checkbox" class="dp-on" data-g="${gi}" data-j="${j}"${chk?' checked':''} style="width:22px;min-height:22px;margin-top:2px">`}
+   <span style="flex:1;min-width:0"><b style="overflow-wrap:anywhere">${esc(t.desc||t.c)}</b><span class="small muted" style="display:block">${fd(t.d)} · ${t.t==='x'?'Transferência':esc(t.c)}${a?' · '+esc(a.nome):''}${docs['p-'+t.id]?' · com fotografia':''} · ${keep?'<b>fica</b>':'apagar?'}</span></span><span class="small" style="white-space:nowrap">${t.t==='r'?'+':t.t==='x'?'':'−'}${f(t.v)}</span></label>`};
+  openDlg('Movimentos duplicados',`<form id="dlgF"><p class="small muted" style="margin:0 0 6px">Em cada grupo fica o movimento com mais informação (✓). Marque as cópias a apagar. As cópias exatas já vêm marcadas; as parecidas confirme-as.</p>
+   ${G.map((x,gi)=>`<div style="margin-top:12px"><div class="small" style="font-weight:600">${x.exact?'Cópias exatas':'Parecidos'}</div>${x.g.map((y,j)=>row(y,j===0,gi,j,x.exact)).join('')}</div>`).join('')}
+   <button class="pri full" style="margin-top:18px">Apagar os marcados</button></form>`,fm=>{const D={};let n=0;
+    fm.querySelectorAll('.dp-on').forEach(cb=>{if(!cb.checked)return;const y=G[+cb.dataset.g].g[+cb.dataset.j];(D[y.m]=D[y.m]||new Set()).add(y.t.id);n++});
+    if(!n){toast('Não marcou nenhum movimento.');return false}
+    const prev={},ph={};for(const m in D){prev[m]=txOf(m);const L=txOf(m).filter(t=>!D[m].has(t.id));L.length?put('m-'+m,{k:'m',tx:L}):del2(m);for(const id of D[m])if(docs['p-'+id]){ph[id]=docs['p-'+id];del('p-'+id)}}
+    render(true);toast(n+(n>1?' movimentos apagados.':' movimento apagado.'),()=>{for(const m in prev)put('m-'+m,{k:'m',tx:prev[m]});for(const id in ph)put('p-'+id,ph[id]);render(true)})})}
+const del2=m=>del('m-'+m);
 
 /* ---------- regras aprendidas ---------- */
 const rk=s=>nrm(s).replace(/[^a-z ]+/g,' ').replace(/\s+/g,' ').trim().split(' ').filter(w=>w.length>1).slice(0,3).join(' ');
@@ -1839,7 +1870,7 @@ function vDados(){
    <p style="margin:0;position:relative;z-index:1">${mode==='conta'?(space==='fam'?'Quem tiver acesso de Contribuidor a esta página vê e altera os mesmos dados, em qualquer dispositivo.':'Área privada da sua conta Claude: mais ninguém os vê, mesmo que partilhe a página. Abre em qualquer dispositivo com a mesma conta.'):WEB?(gd.fid?'Os dados ficam neste dispositivo e num ficheiro do seu Google Drive, partilhado com a família. Cada dispositivo junta as alterações dos outros.':'Os dados ficam só neste telemóvel ou computador. Para os ter em vários telemóveis, ligue o Google Drive abaixo ou use as cópias de segurança.'):'Não foi possível ligar à sua conta. Exporte uma cópia com regularidade.'}</p>
    ${loc?`<div class="row" style="margin-top:14px"><button class="w" data-a="migrate">Trazer ${loc} registos deste browser</button></div>`:''}</section>
   ${vDrive()}
-  ${cardDupHtml()}${bkCard()}
+  ${cardDupHtml()}${dupCard()}${bkCard()}
   ${vLock()}
   ${uiCard()}
   ${voiceCard()}
@@ -2085,7 +2116,7 @@ const A={
     openDlg('Imóvel em construção',`<p class="small" style="margin:0 0 12px">O investimento "${esc(i.nome)}" passa a imóvel em construção. O capital investido (${f0(i.cap||i.val||0)}) fica como tranche já paga; reveja e acrescente as tranches que faltam.</p>`+bnForm(x),fm=>{if(saveBn(fm)===false)return false;del(id)});bnSync()},
   obnew:()=>{openDlg('Imóvel em construção',bnForm({tipo:'casa',uso:'hab',obra:true}),fm=>saveBn(fm));bnSync()},
   cdupfix:()=>{const c=$('#cdup-c');cardDupFix(c&&c.value)},cdupx:()=>cardDupFix(null),
-  catsug:()=>catSugDlg(),
+  catsug:()=>catSugDlg(),dupdlg:()=>dupDlg(),
   bnnew:()=>{openDlg('Novo bem',bnForm(),fm=>saveBn(fm));bnSync()},bned:e=>{const x={...docs[e.dataset.id],id:e.dataset.id};openDlg(esc(x.nome),bnForm(x),fm=>saveBn(fm,x));bnSync()},bndel:e=>{const id=e.dataset.id,o=docs[id];del(id);closeDlg();toast('Bem apagado.',()=>put(id,o))},
   dcnew:()=>openDlg('Novo prazo',dcForm(),fm=>saveDc(fm)),dced:e=>{const x={...docs[e.dataset.id],id:e.dataset.id};openDlg('Prazo',dcForm(x),fm=>saveDc(fm,x))},dcdel:e=>{const id=e.dataset.id,o=docs[id];del(id);closeDlg();toast('Prazo apagado.',()=>put(id,o))},
   dtnew:()=>openDlg('Nova data',dtForm(),fm=>saveDt(fm)),dted:e=>{const x={...docs[e.dataset.id],id:e.dataset.id};openDlg('Data especial',dtForm(x),fm=>saveDt(fm,x))},dtdel:e=>{const id=e.dataset.id,o=docs[id];del(id);closeDlg();toast('Data apagada.',()=>put(id,o))},dtgift:e=>giftDlg(e.dataset.id),
@@ -2174,7 +2205,9 @@ function saveInv(fm,old){const g=n=>fm.elements[n].value;const nome=g('nome').tr
   if(!old||old.val!==val)i.hist=[...i.hist,{d:today(),v:val}].slice(-60);put(old?old.id:'i-'+nid(),i)}
 function saveObj(fm,old){const g=n=>fm.elements[n].value;const nome=g('nome').trim(),alvo=nv(g('alvo'));if(!nome||!(alvo>0)){toast('Indique o nome e o valor.');return false}put(old?old.id:'o-'+nid(),{k:'o',nome,alvo,poup:nv(g('poup'))||0,data:g('data')})}
 function importJSON(t){let o;try{o=JSON.parse(t)}catch(e){toast('O conteúdo não é uma cópia válida.');return}const d=o&&o.docs;if(!d||typeof d!=='object'){toast('O conteúdo não é uma cópia desta app.');return}
-  let n=0;for(const k in d){if(!/^(cfg|m-\d{4}-\d\d|[ioreadkfpcnghb]-[\w-]+)$/.test(k)||typeof d[k]!=='object')continue;put(k,d[k]);n++}toast(n+' registos restaurados.')}
+  const ok=k=>/^(cfg|m-\d{4}-\d\d|[ioreadkfpcnghb]-[\w-]+)$/.test(k)&&d[k]&&typeof d[k]==='object';
+  const prev=JSON.parse(J(docs));  for(const k of Object.keys(docs))if(!k.startsWith('p-')&&k!=='cfg'&&!ok(k))del(k);
+  let n=0;for(const k in d){if(!ok(k))continue;put(k,d[k]);n++}if(mode!=='conta'&&gd.fid){jset('financas-gd-force',1);gdDirty()}render(true);toast(n+' registos restaurados. Os dados ficaram como na cópia.',()=>{for(const k of Object.keys(docs))if(!(k in prev))del(k);for(const k in prev)put(k,prev[k]);render(true)})}
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(mode==='load'&&b.dataset.a!=='local')return;const fn=A[b.dataset.a];if(fn){e.preventDefault();fn(b)}});
 $('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg()});
